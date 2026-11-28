@@ -7,9 +7,9 @@ Hướng dẫn phát triển, quy chuẩn mã nguồn, quy trình Git Flow và k
 ## 1. Thiết lập môi trường phát triển (Local Setup)
 
 ### Yêu cầu tiên quyết
-- **Hệ điều hành**: Windows 10 (1903 trở lên) hoặc Windows 11 (yêu cầu để sử dụng Windows Media OCR).
+- **Hệ điều hành**: Windows 10 (1903 trở lên) / Windows 11 (Windows Media OCR), hoặc macOS 12 Monterey trở lên (Apple Vision OCR).
 - **Python**: Phiên bản 3.10 trở lên (khuyến nghị 3.11 - 3.14).
-- **Git**: Đã cài đặt Git for Windows.
+- **Git**: Git for Windows / Git trên macOS (Xcode Command Line Tools hoặc Homebrew).
 
 ### Các bước cài đặt
 ```powershell
@@ -25,6 +25,18 @@ python -m venv .venv
 # 4. Cài đặt các thư viện phụ thuộc
 pip install -r requirements.txt
 ```
+
+### macOS
+```bash
+./setup_macos.sh          # tạo .venv và cài thư viện (pyobjc tự cài nhờ environment marker)
+./run_debug.sh            # chạy có log trên terminal
+```
+Cấp quyền **Accessibility**, **Input Monitoring**, **Screen Recording** cho Terminal trước khi thử phím tắt / OCR.
+
+### Mã nguồn đa nền tảng
+- Mọi code phụ thuộc OS nằm sau cờ `IS_WINDOWS` / `IS_MACOS` trong `src/core/platform_utils.py`.
+- Import thư viện riêng của OS (`ctypes.windll`, `winreg`, `winocr`, `Quartz`, `Vision`, `AppKit`) **bên trong** nhánh/func của OS đó để module vẫn import được trên OS khác.
+- Logic thuần (parse phím tắt, plist LaunchAgent...) được test trong `tests/test_platform.py`, chạy được trên mọi OS.
 
 ---
 

@@ -6,11 +6,22 @@ Tài liệu thiết kế kiến trúc hệ thống, các luồng dữ liệu (Da
 
 ## 1. Tổng quan hệ thống
 
-FastTranslate là ứng dụng desktop chạy ngầm trên Windows, được xây dựng dựa trên:
+FastTranslate là ứng dụng desktop chạy ngầm trên Windows và macOS, được xây dựng dựa trên:
 - **PySide6 (Qt 6 for Python)**: Quản lý vòng đời ứng dụng, hệ thống sự kiện (Signals & Slots), giao diện Popup, Snipping Tool và System Tray Icon.
 - **Windows Media OCR (`winocr`)**: Nhận diện chữ trực tiếp thông qua UWP/WinRT OCR API tích hợp sẵn trong Windows 10/11 (nhanh, offline, không cần cài Tesseract).
 - **Google Translate / DeepL Engine (`deep-translator`)**: Dịch văn bản từ ngôn ngữ nguồn sang Tiếng Việt.
 - **Windows User32 API (`RegisterHotKey` / `pynput`)**: Lắng nghe phím tắt toàn cục (Global Hotkeys) với độ trễ thấp và không xung đột phím.
+- **macOS (PyObjC)**: Quartz `CGEventTap` (phím tắt toàn cục + giả lập `⌘C`), Apple Vision `VNRecognizeTextRequest` (OCR offline), AppKit (ứng dụng thanh menu, window level), LaunchAgent (autostart).
+
+### Lớp trừu tượng nền tảng
+
+| Module | Windows | macOS |
+| :--- | :--- | :--- |
+| `hotkey_listener.py` | `RegisterHotKey` trên HWND + `keyboard` hook | `CGEventTap` trên thread riêng (CFRunLoop), match theo keycode, nuốt sự kiện đã khớp |
+| `text_extractor.py` | `keybd_event` Ctrl+C | `CGEventPost` ⌘C |
+| `ocr_engine.py` | `WindowsOCREngine` (winocr) | `MacOCREngine` (Vision) |
+| `autostart.py` | Registry Run key | `~/Library/LaunchAgents/com.fasttranslate.app.plist` |
+| `platform_utils.py` | Font Segoe UI | Font hệ thống, ẩn Dock, NSWindow level/collection behavior |
 
 ---
 
@@ -27,9 +38,10 @@ fast-translate/
 │   └── TROUBLESHOOTING.md  # Cẩm nang xử lý sự cố & các lỗi thường gặp
 ├── src/                    # Mã nguồn chính
 │   ├── core/               # Tầng xử lý logic cốt lõi
-│   │   ├── autostart.py    # Quản lý khởi động cùng Windows (Startup shortcut/registry)
-│   │   ├── hotkey_listener.py # Lắng nghe phím tắt toàn cục qua Windows Message Loop
-│   │   ├── ocr_engine.py   # Wrapper nhận diện chữ qua Windows Media OCR
+│   │   ├── autostart.py    # Khởi động cùng hệ thống (Windows registry / macOS LaunchAgent)
+│   │   ├── hotkey_listener.py # Phím tắt toàn cục (Windows Message Loop / macOS CGEventTap)
+│   │   ├── ocr_engine.py   # OCR offline (Windows Media OCR / Apple Vision)
+│   │   ├── platform_utils.py # Phát hiện OS & helper riêng từng nền tảng
 │   │   ├── text_extractor.py # Trích xuất chữ bôi đen qua Clipboard giả lập
 │   │   └── translator.py   # Wrapper gọi engine dịch thuật
 │   ├── ui/                 # Tầng hiển thị giao diện người dùng
@@ -42,10 +54,13 @@ fast-translate/
 ├── tests/                  # Kiểm thử tự động
 │   ├── test_evidence.py    # Test tích hợp xác minh tính năng (Evidence tests)
 │   ├── test_ocr.py         # Test OCR nhận diện chữ
+│   ├── test_platform.py    # Test logic đa nền tảng (chạy trên mọi OS)
 │   └── test_translator.py  # Test engine dịch
 ├── fast_translate.vbs      # Script VBScript khởi động ngầm không hiện cmd
 ├── run.bat                 # Script chạy nhanh từ Windows Explorer
 ├── run_debug.bat           # Script chạy ở chế độ debug hiện console log
+├── setup_macos.sh          # macOS: tạo .venv + cài thư viện
+├── run.sh / run_debug.sh   # macOS: chạy ngầm / chạy debug
 └── requirements.txt        # Danh sách thư viện phụ thuộc
 ```
 
@@ -117,6 +132,8 @@ flowchart TD
     D --> F[Khởi tạo TrayIcon ở góc Taskbar]
     D --> G[Ứng dụng ở trạng thái chờ Hotkey]
 ```
+
+Trên macOS: `launchd` đọc `~/Library/LaunchAgents/com.fasttranslate.app.plist` (`RunAtLoad`) khi đăng nhập → chạy `.venv/bin/python src/main.py` với `WorkingDirectory` là thư mục dự án → app chạy dạng menu-bar (không có icon Dock).
 
 ---
 

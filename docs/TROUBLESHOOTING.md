@@ -1,6 +1,6 @@
 # 🔍 FastTranslate - Troubleshooting & Known Issues Guide
 
-Tổng hợp các sự cố thường gặp trong quá trình vận hành FastTranslate trên Windows, nguyên nhân cốt lõi và phương pháp khắc phục.
+Tổng hợp các sự cố thường gặp trong quá trình vận hành FastTranslate trên Windows và macOS, nguyên nhân cốt lõi và phương pháp khắc phục.
 
 ---
 
@@ -63,3 +63,32 @@ Sau khi quét vùng màn hình, popup hiện thông báo chờ lâu mới ra k�
 - **Tác vụ đồng bộ trên Main Thread**: Đã được giải quyết bằng việc bọc quá trình OCR và Translation trong worker riêng biệt.
 - **Đường truyền Internet**: Bản dịch sử dụng API Google Translate trực tuyến. Nếu mạng chập chờn, thời gian phản hồi có thể lâu hơn bình thường.
 - **Vùng chọn quá nhỏ hoặc mờ**: Windows OCR hoạt động tối ưu với văn bản rõ nét và độ cao ký tự tối thiểu từ 15-20 pixels. Tránh quét vùng quá mờ hoặc chỉ chứa các đường viền đồ họa không có ký tự.
+
+---
+
+## 5. macOS: Phím tắt `⌥D` không phản hồi / không lấy được chữ bôi đen
+
+### Nguyên nhân và cách xử lý
+- **Thiếu quyền Accessibility / Input Monitoring**: macOS chặn `CGEventTap` và giả lập phím `⌘C` nếu ứng dụng chưa được cấp quyền. Log sẽ có dòng `CGEventTapCreate failed`.
+  - Mở **System Settings › Privacy & Security › Accessibility** và **Input Monitoring**, bật cho *Terminal* (khi chạy `./run.sh`) hoặc cho file `.venv/bin/python` (khi chạy qua LaunchAgent).
+  - Quyền được gắn theo từng binary: nếu tạo lại `.venv` hoặc nâng cấp Python, cần cấp quyền lại.
+  - Thoát hoàn toàn FastTranslate rồi chạy lại sau khi cấp quyền.
+- **Xung đột phím**: Một số ứng dụng/bộ gõ (ví dụ bộ gõ tiếng Việt) dùng `⌥` cho tổ hợp riêng. Đổi phím trong `~/.fast_translate/config.json`, ví dụ `"hotkey_text": "ctrl+cmd+d"`.
+- **Tiến trình cũ còn chạy**:
+  ```bash
+  pkill -f "src/main.py"
+  ```
+
+## 6. macOS: OCR chỉ thấy hình nền / không thấy cửa sổ ứng dụng
+
+- **Thiếu quyền Screen Recording**: Bật **System Settings › Privacy & Security › Screen Recording** cho Terminal hoặc `.venv/bin/python`, sau đó khởi động lại ứng dụng.
+- Trên macOS, overlay chụp màn hình hoạt động trên **màn hình đang chứa con trỏ chuột** (macOS không cho một cửa sổ trải trên nhiều màn hình).
+
+## 7. macOS: Không tự khởi động cùng macOS
+
+- Kiểm tra file `~/Library/LaunchAgents/com.fasttranslate.app.plist` tồn tại (bật/tắt qua menu "Khởi động cùng macOS").
+- Kiểm tra thủ công:
+  ```bash
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.fasttranslate.app.plist
+  ```
+- Nếu di chuyển thư mục dự án, tắt rồi bật lại tùy chọn để plist trỏ tới đường dẫn mới.

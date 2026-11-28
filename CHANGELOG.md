@@ -5,6 +5,29 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 
 ---
 
+## [1.2.0] - 2026-11-28
+
+### Added
+- **Hỗ trợ macOS** (12+, Intel & Apple Silicon):
+  - Phím tắt toàn cục qua Quartz `CGEventTap` (`⌥D`, `⌥⇧D`), chặn ký tự `∂` lọt vào ứng dụng đang mở.
+  - Lấy chữ bôi đen bằng giả lập `⌘C` (CGEvent).
+  - OCR offline qua Apple Vision (`VNRecognizeTextRequest`).
+  - Tự khởi động qua LaunchAgent `~/Library/LaunchAgents/com.fasttranslate.app.plist`.
+  - Chạy dạng ứng dụng thanh menu (không có icon Dock), overlay chụp màn hình phủ cả menu bar / app full-screen.
+  - Script `setup_macos.sh`, `run.sh`, `run_debug.sh`.
+- Module `src/core/platform_utils.py` gom phần phát hiện nền tảng và helper riêng cho từng OS.
+- Bộ test `tests/test_platform.py` (chạy được trên mọi OS).
+
+### Changed
+- `requirements.txt` dùng environment marker: `winocr`, `keyboard` chỉ cài trên Windows; `pyobjc-*` chỉ cài trên macOS.
+- Snipping tool cắt ảnh theo pixel vật lý (hỗ trợ màn hình Retina / HiDPI) cho OCR chính xác hơn.
+- Font giao diện dùng font hệ thống của từng OS (Segoe UI / SF Pro).
+
+### Fixed
+- Lỗi `UnboundLocalError` khi cả hai máy chủ dịch đều lỗi khiến popup không hiện thông báo lỗi.
+
+---
+
 ## [1.1.0] - 2026-10-09
 
 ### Added

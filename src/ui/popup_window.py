@@ -8,6 +8,9 @@ import pyperclip
 from src.config import config
 from src.core.translator import translator, TranslationResult
 from src.ui.styles import DARK_THEME
+from src.core.platform_utils import (
+    IS_MACOS, format_hotkey_for_display, mac_activate_app, mac_configure_floating_window
+)
 
 
 class TranslationSignals(QObject):
@@ -177,17 +180,27 @@ class PopupWindow(QWidget):
 
         self.move(x, y)
 
+    def present(self):
+        """Show, raise and focus the popup (also steals focus on macOS menu-bar apps)"""
+        if IS_MACOS:
+            mac_activate_app()
+        self.show()
+        if IS_MACOS and not getattr(self, "_mac_window_configured", False):
+            mac_configure_floating_window(self)
+            self._mac_window_configured = True
+        self.raise_()
+        self.activateWindow()
+
     def show_empty_prompt(self, target_pos: QPoint = None):
         self.source_edit.setPlainText("")
         self.target_edit.setPlainText(
-            "Chưa phát hiện văn bản nào được bôi đen.\n\n👉 Cách dùng: Hãy bôi đen một đoạn chữ bất kỳ rồi bấm Alt+D."
+            "Chưa phát hiện văn bản nào được bôi đen.\n\n👉 Cách dùng: Hãy bôi đen một đoạn chữ bất kỳ rồi bấm "
+            f"{format_hotkey_for_display(config.get('hotkey_text', 'alt+d'))}."
         )
         self.lang_badge.setText("CHƯA BÔI ĐEN")
         self.status_label.setText("Hướng dẫn")
         self.position_smartly(target_pos)
-        self.show()
-        self.raise_()
-        self.activateWindow()
+        self.present()
 
     def show_translation_for_text(self, text: str, target_pos: QPoint = None):
         text = text.strip()
@@ -201,9 +214,7 @@ class PopupWindow(QWidget):
         self.status_label.setText(f"{len(text)} ký tự")
 
         self.position_smartly(target_pos)
-        self.show()
-        self.raise_()
-        self.activateWindow()
+        self.present()
 
         # Async translation (retain reference to prevent GC)
         self._active_translation_task = TranslationTask(text)

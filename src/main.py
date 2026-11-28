@@ -53,6 +53,7 @@ from src.core.hotkey_listener import HotkeyListener
 from src.core.text_extractor import get_selected_text
 from src.core.ocr_engine import ocr_engine
 from src.core.autostart import is_autostart_enabled, enable_autostart
+from src.core.platform_utils import IS_MACOS, mac_set_accessory_app, mac_is_accessibility_trusted
 from src.ui.popup_window import PopupWindow
 from src.ui.snipping_widget import SnippingWidget
 from src.ui.tray_icon import TrayIcon
@@ -81,6 +82,8 @@ class FastTranslateApp:
     def __init__(self):
         self.app = QApplication.instance() or QApplication(sys.argv)
         self.app.setQuitOnLastWindowClosed(False)
+        # macOS: menu-bar only app (no Dock icon / app switcher entry)
+        mac_set_accessory_app()
 
         # Single instance check via local named socket
         self.server_name = "FastTranslate_SingleInstance_Server_v2"
@@ -130,7 +133,7 @@ class FastTranslateApp:
         self.snipper.snippet_captured.connect(self.handle_snippet_captured)
 
     def handle_text_translation(self):
-        """Called when user presses Alt+D or clicks tray action"""
+        """Called when user presses the text hotkey (Alt+D / ⌥D) or clicks tray action"""
         log("[App] handle_text_translation triggered")
         cursor_pos = QCursor.pos()
         text = get_selected_text()
@@ -142,7 +145,7 @@ class FastTranslateApp:
             self.popup.show_empty_prompt(cursor_pos)
 
     def handle_ocr_capture(self):
-        """Called when user presses Alt+Shift+D or clicks tray action"""
+        """Called when user presses the OCR hotkey (Alt+Shift+D / ⌥⇧D) or clicks tray action"""
         log("[App] handle_ocr_capture triggered, opening snipper")
         self.snipper.start_snipping()
 
@@ -155,9 +158,7 @@ class FastTranslateApp:
         self.popup.lang_badge.setText("OCR")
         self.popup.status_label.setText("Đang nhận diện...")
         self.popup.position_smartly(target_pos)
-        self.popup.show()
-        self.popup.raise_()
-        self.popup.activateWindow()
+        self.popup.present()
 
         # Run OCR in background (retain reference to prevent GC)
         self._active_ocr_task = OCRTask(pil_image, target_pos)
@@ -184,7 +185,11 @@ class FastTranslateApp:
         self.hotkeys.start()
         # Show toast notification that app is active
         try:
-            self.tray.notify_started()
+            if IS_MACOS and not mac_is_accessibility_trusted():
+                log("[App] macOS Accessibility permission missing: hotkeys & copy simulation disabled")
+                self.tray.notify_permission_required()
+            else:
+                self.tray.notify_started()
         except Exception:
             pass
         log("[App] Entering main Qt event loop")

@@ -75,10 +75,12 @@ class Translator:
             return "", src, True, None
 
         # Try Google Dict Chrome endpoint first
+        primary_error = None
         try:
             translated, detected = self._translate_google_dict_chrome(text, src, tgt)
             return translated, detected, True, None
         except Exception as e1:
+            primary_error = e1  # `e1` is unbound after the except block in Python 3
             print(f"[Translator] Google primary failed: {e1}, attempting fallback...")
 
         # Fallback to MyMemory
@@ -87,7 +89,7 @@ class Translator:
             return translated, detected, True, None
         except Exception as e2:
             print(f"[Translator] Fallback failed: {e2}")
-            return "", src, False, f"Lỗi dịch thuật: Không thể kết nối máy chủ dịch ({e1})"
+            return "", src, False, f"Lỗi dịch thuật: Không thể kết nối máy chủ dịch ({primary_error})"
 
     def translate(self, text: str, src: Optional[str] = None, tgt: Optional[str] = None) -> TranslationResult:
         """

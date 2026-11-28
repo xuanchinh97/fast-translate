@@ -1,8 +1,10 @@
 import unittest
 from PIL import Image, ImageDraw, ImageFont
 from src.core.ocr_engine import OCREngine
+from src.core.platform_utils import IS_WINDOWS, IS_MACOS
 
 
+@unittest.skipUnless(IS_WINDOWS or IS_MACOS, "OCR backend only on Windows / macOS")
 class TestOCREngine(unittest.TestCase):
     def setUp(self):
         self.ocr = OCREngine()
