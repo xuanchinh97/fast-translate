@@ -174,6 +174,17 @@ class TestRealPlatformSmoke(unittest.TestCase):
         self.assertIsInstance(desktop.missing_permissions(), list)
         self.assertTrue(desktop.format_hotkey("alt+d"))
 
+    def test_window_hooks_are_safe_on_any_qt_platform(self):
+        """Regression: macOS hooks used to dereference offscreen fake winIds (segfault)"""
+        from PySide6.QtWidgets import QWidget
+        desktop = get_desktop()
+        widget = QWidget()
+        widget.show()
+        desktop.activate_app()
+        desktop.configure_popup(widget)
+        desktop.configure_overlay(widget)
+        widget.close()
+
     def test_autostart_query_does_not_crash(self):
         self.assertIsInstance(get_autostart_backend().is_enabled(), bool)
 

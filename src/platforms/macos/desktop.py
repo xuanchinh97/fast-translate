@@ -12,8 +12,15 @@ MODIFIER_ORDER = ["⌃", "⌥", "⇧", "⌘"]  # Apple HIG order
 
 
 def _ns_window_for(widget):
-    """NSWindow backing a Qt top-level widget, or None"""
+    """
+    NSWindow backing a Qt top-level widget, or None.
+    winId() is an NSView* only with Qt's native "cocoa" platform plugin; with
+    others (e.g. "offscreen" in CI) it is a fake id and dereferencing it segfaults.
+    """
     try:
+        from PySide6.QtGui import QGuiApplication
+        if QGuiApplication.platformName() != "cocoa":
+            return None
         import objc
         ns_view = objc.objc_object(c_void_p=int(widget.winId()))
         return ns_view.window()

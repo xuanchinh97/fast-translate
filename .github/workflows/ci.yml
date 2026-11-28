@@ -48,9 +48,16 @@ jobs:
 
       # Required: pure logic, backend contracts, facades, real-OS smoke tests
       - name: Unit & contract tests
-        run: python -m unittest tests.test_platform tests.test_backends -v
+        run: python -X faulthandler -m unittest tests.test_platform tests.test_backends -v
 
-      # Informational: depends on internet (translation API) and OCR language packs of the runner
+      # Informational: depends on internet (translation API) and OCR language packs of the runner.
+      # continue-on-error keeps the job green; check the step's own result (✗) and the
+      # "Integration result" annotation below.
       - name: Integration tests (network / OCR)
+        id: integration
         continue-on-error: true
-        run: python -m unittest tests.test_ocr tests.test_translator tests.test_evidence -v
+        run: python -X faulthandler -m unittest tests.test_ocr tests.test_translator tests.test_evidence -v
+
+      - name: Integration result
+        if: steps.integration.outcome == 'failure'
+        run: echo "::warning title=Integration tests failed::Integration tests failed on ${{ matrix.os }} (network / OCR). See the step log above."
