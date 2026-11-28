@@ -8,7 +8,7 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 ## [1.7.0] - 2026-11-28
 
 ### Added
-- **Hỗ trợ macOS** (12+, Intel & Apple Silicon) với đầy đủ tính năng của bản Windows 1.6.3:
+- **Hỗ trợ macOS** (12+, Apple Silicon) với đầy đủ tính năng của bản Windows 1.6.3:
   - Phím tắt toàn cục qua Quartz `CGEventTap` (`⌥D`, `⌥⇧D`), chặn ký tự `∂` lọt vào ứng dụng đang mở.
   - Lấy chữ bôi đen bằng giả lập `⌘C`, phát hiện chữ mới qua `NSPasteboard.changeCount` (không xóa clipboard của người dùng).
   - OCR offline qua Apple Vision, dùng chung tiền xử lý ảnh 3 lượt (gốc / tăng tương phản / đảo màu).
@@ -16,14 +16,19 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
   - Tự khởi động qua LaunchAgent `~/Library/LaunchAgents/com.fasttranslate.app.plist`.
   - Ứng dụng thanh menu (không có icon Dock); overlay chụp màn hình phủ cả menu bar / app full-screen; cắt ảnh theo pixel vật lý (Retina).
   - Hộp thoại Cài đặt: ghi phím tắt đúng ⌘ / ⌃ trên macOS (Qt đảo Control/Meta), hiển thị ký hiệu ⌥⇧⌘.
-  - Script `setup_macos.sh`, `run.sh`, `run_debug.sh`.
 - **Lớp trừu tượng nền tảng** `src/platforms/` (`base.py` + `windows/`, `macos/`, `fallback.py`): `HotkeyBackend`, `InputBackend` (phím copy + clipboard), `OCRBackend`, `AudioBackend`, `AutostartBackend`, `DesktopBackend`. `src/core`, `src/ui`, `main.py` không còn code riêng của OS nào.
 - CI GitHub Actions trên Windows, macOS và Ubuntu; contract test cho mọi backend (`tests/test_backends.py`, `tests/test_platform.py`).
-- **Đóng gói macOS**: `./build_macos.sh` tạo `dist/FastTranslate.app` (menu-bar app, `LSUIElement`, icon `.icns`, bundle id `com.fasttranslate.app`) và `.dmg`. Mặc định ký ad-hoc; có thể ký Developer ID kèm hardened runtime và notarize qua `CODESIGN_IDENTITY` / `NOTARY_PROFILE`. `FastTranslate.spec` dùng chung cho Windows và macOS.
+- **Đóng gói macOS**: `scripts/macos/build.sh` tạo `dist/FastTranslate.app` (menu-bar app, `LSUIElement`, icon `.icns`, bundle id `com.fasttranslate.app`) và `.dmg`. Mặc định ký ad-hoc; có thể ký Developer ID kèm hardened runtime và notarize qua `CODESIGN_IDENTITY` / `NOTARY_PROFILE`. `FastTranslate.spec` dùng chung cho Windows và macOS.
 - Chế độ `--smoke-test` (`src/selftest.py`): kiểm tra import và khởi tạo mọi backend và widget trên chính bản build.
 - CI build `.exe` và `.dmg`, chạy smoke test trên bản build và tải lên artifact.
+- **Phát hành qua GitHub Releases**: gắn tag `vX.Y.Z` là workflow `release.yml` tự build `.exe` + `.dmg`, chạy thử, và tạo trang Release kèm hướng dẫn cài đặt (`scripts/release_notes.py` lấy nội dung từ CHANGELOG). Quy trình: `docs/RELEASING.md`.
+- **Thông báo bản mới**: app kiểm tra GitHub Releases sau khi khởi động (và khi bấm *🔄 Kiểm tra cập nhật* trong menu); có bản mới thì hiện thông báo và mục *⬇️ Tải bản mới* mở thẳng file cài cho đúng hệ điều hành. Bật/tắt trong Cài đặt (`check_updates`).
+- `docs/INSTALL.md`: hướng dẫn cài đặt cho người dùng cuối (Windows SmartScreen, macOS *Open Anyway*, cấp quyền).
+- `scripts/windows/setup.bat` tạo `.venv` và cài thư viện trên Windows.
+- `.gitattributes` cố định ký tự xuống dòng (`.bat`/`.vbs` CRLF, còn lại LF) để checkout trên Windows không bị đánh dấu sửa toàn bộ file.
 
 ### Changed
+- Script chạy / build gom vào `scripts/windows/` và `scripts/macos/` (trước đây nằm ở thư mục gốc). `fast_translate.vbs` trùng chức năng `run_hidden.vbs` nên được bỏ.
 - Logic lấy chữ bôi đen đa tầng (phím copy → WM_COPY → theo dõi bộ đếm clipboard) chuyển thành code dùng chung; phần Win32 nằm trong `src/platforms/windows/input.py`.
 - Bắt phím tắt Windows (RegisterHotKey + `QAbstractNativeEventFilter` + hook `keyboard` suppress) chuyển vào `src/platforms/windows/hotkey.py`.
 - Logger tách ra `src/logger.py` (hỗ trợ bản build PyInstaller).
@@ -33,12 +38,14 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 - `src.__version__` cập nhật thành `1.7.0` (dùng cho `Info.plist` và tên file `.dmg`).
 - `requirements.txt` dùng environment marker: `winocr`, `keyboard` chỉ cài trên Windows; `pyobjc-*` chỉ cài trên macOS.
 
+### Fixed
+- CI Ubuntu: cài thêm `libpulse0` (thư viện mà `PySide6.QtTextToSpeech` cần). Bỏ qua test giọng đọc offline trên OS không có giọng hệ thống.
+
 ---
 
 ## [1.6.3] - 2026-10-29
 
 ### Fixed
-- CI Ubuntu: cài thêm `libpulse0` (thư viện mà `PySide6.QtTextToSpeech` cần). Bỏ qua test giọng đọc offline trên OS không có giọng hệ thống.
 - **Khắc phục triệt để lỗi khi dán (paste) nội dung bị pending 'Đang dịch...' chờ tương tác mới hoàn tất (Instant Paste Translation & DWM Repaint Fix)**:
   - **Kích hoạt dịch tức thì khi Paste**: Bắt sự kiện `insertFromMimeData` trên ô nhập liệu, bỏ qua độ trễ 600ms của debounce gõ phím thông thường và kích hoạt dịch ngay sau 40ms.
   - **Chuẩn hóa ký tự xuống dòng (`\r\n` vs `\n`)**: Khắc phục lỗi so sánh chuỗi gốc (`result.original != current_text`) khi dán văn bản nhiều dòng từ clipboard Windows làm hệ thống âm thầm hủy kết quả và treo ở trạng thái 'Đang dịch...'.

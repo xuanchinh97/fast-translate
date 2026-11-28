@@ -18,7 +18,7 @@ Bấm tổ hợp phím nhưng không thấy popup dịch xuất hiện hoặc m�
   ```powershell
   Get-Process python*, pythonw* | Stop-Process -Force
   ```
-  Sau đó khởi động lại ứng dụng bằng `run.bat` hoặc `run_debug.bat`.
+  Sau đó khởi động lại ứng dụng bằng `scripts\windows\run.bat` hoặc `scripts\windows\run_debug.bat`.
 
 #### B. Xung đột cấp quyền ứng dụng (Windows UIPI - User Interface Privilege Isolation)
 - **Nguyên nhân**: Nếu bạn đang focus vào một ứng dụng chạy dưới quyền **Administrator** (ví dụ: Task Manager, Command Prompt Admin, Registry Editor), Windows sẽ chặn các sự kiện phím tắt từ ứng dụng cấp User thông thường.
@@ -49,8 +49,8 @@ Khởi động lại máy tính nhưng ứng dụng không tự bật, phải ch
 ### Nguyên nhân và cách xử lý
 - **Sai thư mục làm việc (Working Directory)**: Khi Windows kích hoạt một script từ thư mục `shell:startup`, thư mục làm việc mặc định thường là `C:\Windows\System32` thay vì thư mục dự án `fast-translate`.
 - **Cách xử lý**:
-  Trong `src/core/autostart.py`, cấu hình shortcut trỏ trực tiếp đến `fast_translate.vbs` với WorkingDirectory được thiết lập tường minh là thư mục gốc của dự án.
-  Kiểm tra thư mục startup bằng cách bấm `Win + R`, gõ `shell:startup` và kiểm tra shortcut `FastTranslate.lnk`.
+  Tự khởi động dùng khoá Registry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (giá trị `FastTranslate`), trỏ tới `FastTranslate.exe` (bản cài) hoặc `.venv\Scripts\pythonw.exe src\main.py` (chạy từ mã nguồn); `main.py` tự chuyển thư mục làm việc về thư mục dự án.
+  Kiểm tra: bấm `Win + R`, gõ `regedit`, mở khoá trên. Nếu đã di chuyển file `.exe`, tắt rồi bật lại mục *Khởi động cùng Windows* trong menu khay để cập nhật đường dẫn.
 
 ---
 
@@ -70,7 +70,7 @@ Sau khi quét vùng màn hình, popup hiện thông báo chờ lâu mới ra k�
 
 ### Nguyên nhân và cách xử lý
 - **Thiếu quyền Accessibility / Input Monitoring**: macOS chặn `CGEventTap` và giả lập phím `⌘C` nếu ứng dụng chưa được cấp quyền. Log sẽ có dòng `CGEventTapCreate failed`.
-  - Mở **System Settings › Privacy & Security › Accessibility** và **Input Monitoring**, bật cho *Terminal* (khi chạy `./run.sh`) hoặc cho file `.venv/bin/python` (khi chạy qua LaunchAgent).
+  - Mở **System Settings › Privacy & Security › Accessibility** và **Input Monitoring**, bật cho *Terminal* (khi chạy `scripts/macos/run.sh`) hoặc cho file `.venv/bin/python` (khi chạy qua LaunchAgent).
   - Quyền được gắn theo từng binary: nếu tạo lại `.venv` hoặc nâng cấp Python, cần cấp quyền lại.
   - Thoát hoàn toàn FastTranslate rồi chạy lại sau khi cấp quyền.
 - **Xung đột phím**: Một số ứng dụng/bộ gõ (ví dụ bộ gõ tiếng Việt) dùng `⌥` cho tổ hợp riêng. Đổi phím trong `~/.fast_translate/config.json`, ví dụ `"hotkey_text": "ctrl+cmd+d"`.

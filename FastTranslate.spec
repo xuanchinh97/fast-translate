@@ -2,8 +2,8 @@
 """
 PyInstaller spec for FastTranslate (Windows & macOS).
 
-  Windows: build.bat        -> dist/FastTranslate.exe       (single file)
-  macOS:   ./build_macos.sh -> dist/FastTranslate.app       (onedir bundle, menu-bar app)
+  Windows: scripts/windows/build.bat -> dist/FastTranslate.exe       (single file)
+  macOS:   scripts/macos/build.sh     -> dist/FastTranslate.app       (onedir bundle, menu-bar app)
 
 Environment variables (macOS, optional):
   CODESIGN_IDENTITY  "Developer ID Application: Name (TEAMID)"; empty = ad-hoc signature

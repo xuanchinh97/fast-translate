@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FastTranslate - macOS setup: create .venv and install dependencies
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."  # repo root
 
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 if [ ! -d ".venv" ]; then
@@ -21,7 +21,7 @@ Bước tiếp theo – cấp quyền cho ứng dụng (System Settings › Priv
   • Accessibility      : bắt phím tắt ⌥D / ⌥⇧D và giả lập ⌘C
   • Input Monitoring   : bắt phím tắt toàn cục
   • Screen Recording   : chụp màn hình cho OCR
-Thêm Terminal (khi chạy ./run.sh) hoặc file:
+Thêm Terminal (khi chạy scripts/macos/run.sh) hoặc file:
   $(cd .venv/bin && pwd -P)/python
-rồi chạy lại:  ./run.sh
+rồi chạy lại:  scripts/macos/run.sh
 MSG

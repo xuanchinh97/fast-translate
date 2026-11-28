@@ -32,6 +32,8 @@ from src.core.text_extractor import get_selected_text
 from src.core.ocr_engine import ocr_engine
 from src.core.autostart import is_autostart_enabled, enable_autostart
 from src.platforms import get_desktop
+from src.core.update_checker import UpdateChecker
+from src import __version__
 from src.ui.popup_window import PopupWindow
 from src.ui.snipping_widget import SnippingWidget
 from src.ui.tray_icon import TrayIcon
@@ -79,6 +81,7 @@ class FastTranslateApp:
         self.tray = TrayIcon()
         self.settings_dialog = SettingsDialog()
         self.hotkeys = HotkeyListener()
+        self.updater = UpdateChecker()
 
         self._bind_signals()
 
@@ -114,7 +117,7 @@ class FastTranslateApp:
             if client:
                 client.waitForReadyRead(300)
                 client.close()
-            log("[App] Received ping from run.bat / secondary instance -> triggering popup")
+            log("[App] Received ping from a second launch (run script / app icon) -> triggering popup")
             self.handle_text_translation()
         except Exception as e:
             log(f"[App] Error handling secondary ping: {e}")
@@ -128,6 +131,13 @@ class FastTranslateApp:
         self.tray.text_action_triggered.connect(self.handle_text_translation)
         self.tray.ocr_action_triggered.connect(self.handle_ocr_capture)
         self.tray.settings_action_triggered.connect(self.show_settings)
+        self.tray.check_update_triggered.connect(lambda: self.updater.check(manual=True))
+
+        # Update checker bindings
+        self.updater.update_available.connect(
+            lambda info: self.tray.notify_update_available(info.version, info.download_url, info.page_url))
+        self.updater.up_to_date.connect(lambda: self.tray.notify_up_to_date(__version__))
+        self.updater.check_failed.connect(lambda _err: self.tray.notify_update_check_failed())
 
         # Settings dialog bindings
         self.settings_dialog.settings_saved.connect(self.handle_settings_saved)
@@ -222,6 +232,8 @@ class FastTranslateApp:
                 self.tray.notify_started()
         except Exception:
             pass
+        # Look for a newer release a few seconds after startup (silent unless one exists)
+        QTimer.singleShot(8000, self.updater.check)
         log("[App] Entering main Qt event loop")
         ret = self.app.exec()
         log(f"[App] Qt event loop exited with code: {ret}")

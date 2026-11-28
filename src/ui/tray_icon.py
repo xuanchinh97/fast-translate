@@ -40,6 +40,7 @@ class TrayIcon(QSystemTrayIcon):
     text_action_triggered = Signal()
     ocr_action_triggered = Signal()
     settings_action_triggered = Signal()
+    check_update_triggered = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -87,12 +88,57 @@ class TrayIcon(QSystemTrayIcon):
         self.settings_act = menu.addAction("⚙️ Cài đặt...")
         self.settings_act.triggered.connect(self.settings_action_triggered.emit)
 
+        self.check_update_act = menu.addAction("🔄 Kiểm tra cập nhật")
+        self.check_update_act.triggered.connect(self.check_update_triggered.emit)
+
+        self.download_update_act = menu.addAction("⬇️ Tải bản mới")
+        self.download_update_act.setVisible(False)
+        self.download_update_act.triggered.connect(self._open_update_page)
+        self._update_url = None
+        self.messageClicked.connect(self._on_message_clicked)
+
         menu.addSeparator()
 
         quit_act = menu.addAction("Thoát")
         quit_act.triggered.connect(QApplication.instance().quit)
 
         self.setContextMenu(menu)
+
+    def notify_update_available(self, version: str, url: str, page_url: str = None):
+        """New release found: show menu entry + notification (click opens the download)"""
+        self._update_url = url
+        self._pending_message_url = page_url or url
+        self.download_update_act.setText(f"⬇️ Tải bản mới {version}")
+        self.download_update_act.setVisible(True)
+        self.showMessage(
+            "FastTranslate - Có bản mới",
+            f"Phiên bản {version} đã có. Bấm vào thông báo hoặc chọn \"Tải bản mới\" trong menu để tải về.",
+            QSystemTrayIcon.MessageIcon.Information,
+            8000
+        )
+
+    def notify_up_to_date(self, version: str):
+        self._pending_message_url = None
+        self.showMessage("FastTranslate", f"Bạn đang dùng phiên bản mới nhất ({version}).",
+                         QSystemTrayIcon.MessageIcon.Information, 3000)
+
+    def notify_update_check_failed(self):
+        self._pending_message_url = None
+        self.showMessage("FastTranslate", "Không kiểm tra được cập nhật. Hãy kiểm tra kết nối mạng.",
+                         QSystemTrayIcon.MessageIcon.Warning, 3000)
+
+    def _open_update_page(self):
+        if self._update_url:
+            from PySide6.QtCore import QUrl
+            from PySide6.QtGui import QDesktopServices
+            QDesktopServices.openUrl(QUrl(self._update_url))
+
+    def _on_message_clicked(self):
+        url = getattr(self, "_pending_message_url", None)
+        if url:
+            from PySide6.QtCore import QUrl
+            from PySide6.QtGui import QDesktopServices
+            QDesktopServices.openUrl(QUrl(url))
 
     def update_labels(self):
         """Cập nhật lại tên phím tắt trên menu khi người dùng đổi cài đặt"""

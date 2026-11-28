@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # FastTranslate - debug mode on macOS (logs in terminal)
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."  # repo root
 echo "==================================================="
 echo "  FastTranslate - Che do Debug (macOS)"
 echo "  Nhan ⌥D  (Option+D)       : Dich van ban boi den"

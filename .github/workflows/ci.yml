@@ -2,12 +2,14 @@ name: CI
 
 on:
   push:
+    branches: ["**"]      # tags are handled by release.yml, which calls this workflow
   pull_request:
   workflow_dispatch:
+  workflow_call:          # reused by release.yml
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   test:
@@ -49,7 +51,7 @@ jobs:
 
       # Required: pure logic, backend contracts, facades, real-OS smoke tests
       - name: Unit & contract tests
-        run: python -X faulthandler -m unittest tests.test_platform tests.test_backends tests.test_text_extractor tests.test_audio tests.test_settings_dialog tests.test_popup_editable tests.test_tts_and_swap tests.test_packaging -v
+        run: python -X faulthandler -m unittest tests.test_platform tests.test_backends tests.test_text_extractor tests.test_audio tests.test_settings_dialog tests.test_popup_editable tests.test_tts_and_swap tests.test_packaging tests.test_update_checker tests.test_release_notes -v
 
       # Informational: depends on internet (translation API) and OCR language packs of the runner.
       # continue-on-error keeps the job green; check the step's own result (✗) and the
@@ -84,7 +86,7 @@ jobs:
           ./.venv/bin/python -m pip install -r requirements.txt
 
       - name: Build, sign (ad-hoc), smoke-test, create DMG
-        run: ./build_macos.sh
+        run: scripts/macos/build.sh
 
       - name: Verify bundle
         run: |

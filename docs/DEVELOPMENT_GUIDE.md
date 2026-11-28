@@ -28,8 +28,8 @@ pip install -r requirements.txt
 
 ### macOS
 ```bash
-./setup_macos.sh          # tạo .venv và cài thư viện (pyobjc tự cài nhờ environment marker)
-./run_debug.sh            # chạy có log trên terminal
+scripts/macos/setup.sh    # tạo .venv và cài thư viện (pyobjc tự cài nhờ environment marker)
+scripts/macos/run_debug.sh # chạy có log trên terminal
 ```
 Cấp quyền **Accessibility**, **Input Monitoring**, **Screen Recording** cho Terminal trước khi thử phím tắt / OCR.
 
@@ -96,7 +96,7 @@ git commit -m "docs: add architecture and troubleshooting guides"
 ### Chế độ Debug (Có cửa sổ log trực quan)
 Chạy bằng file batch:
 ```powershell
-.\run_debug.bat
+scripts\windows\run_debug.bat
 ```
 Hoặc qua Python trực tiếp:
 ```powershell
@@ -105,7 +105,7 @@ Hoặc qua Python trực tiếp:
 
 ### Chế độ chạy ngầm (Silent mode)
 ```powershell
-wscript fast_translate.vbs
+wscript scripts\windows\run_hidden.vbs
 ```
 
 ---

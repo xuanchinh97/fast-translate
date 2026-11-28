@@ -9,7 +9,7 @@
 #   TARGET_ARCH         arm64 | x86_64 | universal2 (mặc định: kiến trúc của Python đang dùng)
 #   SKIP_DMG=1          Không tạo .dmg
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."  # repo root
 
 APP_NAME="FastTranslate"
 APP_PATH="dist/${APP_NAME}.app"
@@ -20,7 +20,7 @@ if [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 if [ ! -x "$PYTHON" ]; then
-  echo "❌ Không tìm thấy $PYTHON. Chạy ./setup_macos.sh trước (hoặc đặt PYTHON=...)." >&2
+  echo "❌ Không tìm thấy $PYTHON. Chạy scripts/macos/setup.sh trước (hoặc đặt PYTHON=...)." >&2
   exit 1
 fi
 

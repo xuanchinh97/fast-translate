@@ -4,6 +4,20 @@ Phần mềm dịch thuật tức thì chạy ngầm trên **Windows** và **mac
 
 ---
 
+## ⬇️ Tải về & cài đặt (dành cho người dùng)
+
+👉 **[Tải bản mới nhất tại trang Releases](https://github.com/xuanchinh97/fast-translate/releases/latest)**
+
+| Máy của bạn | Tải file |
+| :--- | :--- |
+| Windows 10/11 (64-bit) | `FastTranslate-<phiên bản>-windows-x64.exe` |
+| macOS 12+ trên chip Apple Silicon (M1, M2, M3, M4) | `FastTranslate-<phiên bản>-arm64.dmg` |
+
+Hướng dẫn cài từng bước (kể cả cách mở app lần đầu và cấp quyền trên Mac): **[docs/INSTALL.md](docs/INSTALL.md)**.
+Khi có phiên bản mới, app sẽ tự hiện thông báo kèm link tải.
+
+---
+
 ## 📸 Giao diện phần mềm (Showcase)
 
 ### 1. Minh họa dịch tức thì khi bôi đen văn bản (`Alt + D`)
@@ -24,12 +38,14 @@ Phần mềm dịch thuật tức thì chạy ngầm trên **Windows** và **mac
 - 🛠️ **[Hướng dẫn phát triển & Git Flow (Development Guide)](docs/DEVELOPMENT_GUIDE.md)**: Thiết lập môi trường, quy chuẩn nhánh & commit, hướng dẫn kiểm thử tự động.
 - 🔍 **[Cẩm nang xử lý sự cố (Troubleshooting)](docs/TROUBLESHOOTING.md)**: Cách khắc phục các vấn đề phím tắt, icon tray, autostart và OCR.
 - 📋 **[Nhật ký thay đổi (Changelog)](CHANGELOG.md)**: Lịch sử các phiên bản và tính năng phát triển.
+- 💾 **[Hướng dẫn cài đặt (Install)](docs/INSTALL.md)**: Dành cho người dùng cuối, Windows và macOS.
+- 🚀 **[Quy trình phát hành (Releasing)](docs/RELEASING.md)**: Các bước ra phiên bản mới, đánh số phiên bản, đăng bản cài lên GitHub Releases.
 
 ---
 
 ## 🖥️ Nền tảng hỗ trợ
 
-| Thành phần | Windows 10/11 | macOS 12+ (Intel & Apple Silicon) |
+| Thành phần | Windows 10/11 | macOS 12+ (Apple Silicon) |
 | :--- | :--- | :--- |
 | Phím tắt dịch văn bản | `Alt + D` | `⌥ Option + D` |
 | Phím tắt OCR | `Alt + Shift + D` | `⌥ Option + ⇧ Shift + D` |
@@ -78,99 +94,80 @@ Phần mềm dịch thuật tức thì chạy ngầm trên **Windows** và **mac
 
 ---
 
-## 🚀 Cách chạy ứng dụng
+## 📁 Cấu trúc mã nguồn
 
-### 🍎 macOS
+Một bộ mã nguồn dùng chung cho cả hai hệ điều hành. Chỉ phần phải gọi API riêng của hệ điều hành mới nằm trong `src/platforms/<os>/`.
 
-#### Cách 1: Cài ứng dụng `FastTranslate.app` (khuyên dùng)
-Mở file `FastTranslate-<phiên bản>-arm64.dmg`, rồi kéo **FastTranslate** vào **Applications**. File này tự build bằng `./build_macos.sh` (xem mục Đóng gói), hoặc tải từ artifact **FastTranslate-macOS** của GitHub Actions.
-
-Lần đầu mở app, cấp quyền cho chính **FastTranslate** trong System Settings › Privacy & Security: **Accessibility**, **Input Monitoring**, **Screen Recording**. Bản `.app` không cần cấp quyền cho Terminal hay `python`.
-
-> Bản build chưa ký bằng Developer ID nên Gatekeeper sẽ chặn ở lần mở đầu tiên. Chuột phải vào app › **Open** › **Open**.
-
-#### Cách 2: Chạy từ mã nguồn
-
-```bash
-./setup_macos.sh
+```
+fast-translate/
+├── src/
+│   ├── main.py              # Điểm khởi động ứng dụng
+│   ├── core/                # Logic dùng chung: dịch, OCR, đọc to, lấy chữ bôi đen, kiểm tra cập nhật
+│   ├── ui/                  # Giao diện dùng chung: popup, cài đặt, menu khay, chụp màn hình
+│   └── platforms/
+│       ├── base.py          # Giao diện (interface) mỗi hệ điều hành phải cài đặt
+│       ├── windows/         # Win32: phím tắt, Ctrl+C, Windows OCR, MCI/SAPI, Registry
+│       ├── macos/           # Quartz, ⌘C, Apple Vision, afplay/say, LaunchAgent
+│       └── fallback.py      # Hệ điều hành khác (Linux, CI): chạy được nhưng tắt tính năng riêng
+├── scripts/
+│   ├── windows/             # setup.bat, run.bat, run_debug.bat, run_hidden.vbs, build.bat
+│   ├── macos/               # setup.sh, run.sh, run_debug.sh, build.sh
+│   └── release_notes.py     # Tạo nội dung trang Release từ CHANGELOG
+├── packaging/macos/         # Tài nguyên đóng gói riêng của macOS (entitlements)
+├── FastTranslate.spec       # Cấu hình PyInstaller dùng chung (.exe và .app)
+├── tests/                   # Unit test + test tích hợp
+├── docs/                    # Tài liệu
+└── .github/workflows/       # ci.yml (test + build mỗi lần push), release.yml (phát hành khi gắn tag)
 ```
 
-```bash
-./run.sh
-```
-
-Chế độ debug (log hiện trên terminal):
-
-```bash
-./run_debug.sh
-```
-
-**Cấp quyền lần đầu** (System Settings › Privacy & Security), bật cho *Terminal* (nếu chạy bằng `run.sh`) hoặc cho file `.venv/bin/python` (khi tự khởi động cùng macOS):
-- **Accessibility**: bắt phím tắt `⌥D` / `⌥⇧D` và giả lập `⌘C`.
-- **Input Monitoring**: bắt phím tắt toàn cục.
-- **Screen Recording**: chụp màn hình cho OCR (thiếu quyền này ảnh chụp chỉ có hình nền).
-
-Sau khi cấp quyền, hãy thoát và chạy lại ứng dụng.
-
-### 🪟 Windows
-
-#### Cách 1: Chạy file `.exe` độc lập (Khuyên dùng - Không cần cài đặt Python)
-Chạy trực tiếp file:
-```
-dist\FastTranslate.exe
-```
-> Có thể copy file `FastTranslate.exe` sang bất kỳ máy tính Windows nào khác để sử dụng ngay mà không cần cài đặt Python, môi trường `.venv` hay cấu hình phức tạp.
-
-#### Cách 2: Chạy qua file script
-Nhấp đúp chuột vào file **`run.bat`** trong thư mục dự án. Ứng dụng sẽ chạy ngầm không để lộ cửa sổ console.
-
-#### Cách 3: Chạy qua dòng lệnh (Terminal)
-```powershell
-.\.venv\Scripts\python -m src.main
-```
-
-#### Cách 4: Chế độ Debug
-```powershell
-.\run_debug.bat
-```
+Số phiên bản chỉ khai báo ở một chỗ: `src/__init__.py`.
 
 ---
 
-## 📦 Đóng gói ứng dụng
+## 🚀 Chạy từ mã nguồn (dành cho nhà phát triển)
 
-Cả hai nền tảng dùng chung file `FastTranslate.spec` (PyInstaller).
+### 🍎 macOS
 
-### 🪟 Windows (.exe)
+```bash
+scripts/macos/setup.sh
+```
+
+```bash
+scripts/macos/run_debug.sh
+```
+
+`scripts/macos/run.sh` chạy ngầm, không hiện log. Khi chạy từ mã nguồn, cấp quyền **Accessibility**, **Input Monitoring**, **Screen Recording** cho ứng dụng Terminal đang dùng, rồi chạy lại.
+
+### 🪟 Windows
+
 ```powershell
-.\build.bat
-```
-Kết quả: `dist\FastTranslate.exe` (một file duy nhất).
-
-### 🍎 macOS (.app + .dmg)
-```bash
-./build_macos.sh
-```
-Kết quả: `dist/FastTranslate.app` và `dist/FastTranslate-<phiên bản>-<arch>.dmg`. Script lần lượt:
-1. build bằng PyInstaller (onedir, bọc thành `.app`, kèm `Info.plist` có `LSUIElement` để ẩn icon Dock);
-2. ký số;
-3. chạy thử bản build bằng `--smoke-test` để phát hiện module bị thiếu khi đóng gói;
-4. tạo file `.dmg`.
-
-| Biến môi trường | Tác dụng |
-| :--- | :--- |
-| *(không đặt gì)* | Ký **ad-hoc**: chạy được trên máy build. Mỗi lần build lại phải cấp quyền lại. Máy khác phải mở bằng chuột phải › Open. |
-| `CODESIGN_IDENTITY="Developer ID Application: Tên (TEAMID)"` | Ký thật kèm hardened runtime (`packaging/macos/entitlements.plist`). Quyền đã cấp được giữ qua các lần build. |
-| `NOTARY_PROFILE=<profile>` | Notarize và staple file `.dmg` qua `xcrun notarytool`. Cần `CODESIGN_IDENTITY`. Có bước này thì Gatekeeper không còn cảnh báo. |
-| `TARGET_ARCH=arm64\|x86_64\|universal2` | Kiến trúc build. Mặc định là kiến trúc của Python đang dùng. `universal2` cần Python bản universal2 từ python.org. |
-| `SKIP_DMG=1` | Không tạo `.dmg`. |
-
-Ký và notarize cần tài khoản Apple Developer (99 USD/năm). Tạo profile một lần:
-```bash
-xcrun notarytool store-credentials fasttranslate --apple-id "<email>" --team-id "<TEAMID>"
+scripts\windows\setup.bat
 ```
 
-### CI
-Mỗi lần push, GitHub Actions build `.exe` và `.dmg`, chạy `--smoke-test` trên chính bản build, rồi đính kèm kết quả vào artifact **FastTranslate-Windows** và **FastTranslate-macOS** của lần chạy đó.
+```powershell
+scripts\windows\run_debug.bat
+```
+
+`scripts\windows\run.bat` (hoặc nhấp đúp `run_hidden.vbs`) chạy ngầm, không hiện cửa sổ console.
+
+---
+
+## 📦 Đóng gói & phát hành
+
+Người dùng cuối luôn tải bản cài từ **GitHub Releases**, do CI tự build. Quy trình đầy đủ xem ở **[docs/RELEASING.md](docs/RELEASING.md)**. Tóm tắt:
+
+1. Tăng `__version__` trong `src/__init__.py` và thêm mục `## [x.y.z]` vào `CHANGELOG.md`.
+2. Merge `develop` vào `main`, rồi gắn tag `vx.y.z` và push tag.
+3. Workflow `release.yml` build `.exe` (Windows) và `.dmg` (macOS), chạy thử cả hai bản, rồi tạo trang Release có đủ file cài.
+
+Build thử trên máy mình (cả hai dùng chung `FastTranslate.spec`):
+
+| Hệ điều hành | Lệnh | Kết quả |
+| :--- | :--- | :--- |
+| Windows | `scripts\windows\build.bat` | `dist\FastTranslate.exe` |
+| macOS | `scripts/macos/build.sh` | `dist/FastTranslate.app`, `dist/FastTranslate-<phiên bản>-arm64.dmg` |
+
+Ký số macOS (tuỳ chọn, cần tài khoản Apple Developer 99 USD/năm) qua biến môi trường `CODESIGN_IDENTITY` và `NOTARY_PROFILE` của `scripts/macos/build.sh`. Hiện bản phát hành **chưa ký**; người dùng mở lần đầu theo [docs/INSTALL.md](docs/INSTALL.md).
 
 ---
 
@@ -197,3 +194,4 @@ Bạn có thể tùy chỉnh các thông số:
 - `"restore_clipboard"`: `true` (khôi phục clipboard cũ) hoặc `false`
 - `"auto_close_on_focus_loss"`: `true` (tự đóng khi bấm ra ngoài)
 - `"target_lang"`: `"vi"` (ngôn ngữ dịch đích)
+- `"check_updates"`: `true` (tự kiểm tra và thông báo khi có phiên bản mới)

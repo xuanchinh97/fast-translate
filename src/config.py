@@ -13,7 +13,8 @@ DEFAULT_CONFIG = {
     "font_size": 13,
     "window_width": 380,
     "window_height": 260,
-    "autostart": True
+    "autostart": True,
+    "check_updates": True
 }
 
 CONFIG_DIR = Path.home() / ".fast_translate"

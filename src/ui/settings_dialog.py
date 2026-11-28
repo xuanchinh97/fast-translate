@@ -303,6 +303,10 @@ class SettingsDialog(QDialog):
         self.chk_autostart.setChecked(is_autostart_enabled())
         sys_layout.addWidget(self.chk_autostart)
 
+        self.chk_updates = QCheckBox("Tự kiểm tra và thông báo khi có phiên bản mới")
+        self.chk_updates.setChecked(config.get("check_updates", True))
+        sys_layout.addWidget(self.chk_updates)
+
         self.chk_autoclose = QCheckBox("Tự đóng cửa sổ popup khi bấm chuột ra ngoài")
         self.chk_autoclose.setChecked(config.get("auto_close_on_focus_loss", True))
         sys_layout.addWidget(self.chk_autoclose)
@@ -349,6 +353,7 @@ class SettingsDialog(QDialog):
         self._select_combo_data(self.combo_src, "auto")
         self._select_combo_data(self.combo_tgt, "vi")
         self.chk_autostart.setChecked(True)
+        self.chk_updates.setChecked(True)
         self.chk_autoclose.setChecked(True)
         self.chk_clipboard.setChecked(True)
 
@@ -367,6 +372,7 @@ class SettingsDialog(QDialog):
         config.set("source_lang", src_lang)
         config.set("target_lang", tgt_lang)
         config.set("autostart", autostart_val)
+        config.set("check_updates", self.chk_updates.isChecked())
         config.set("auto_close_on_focus_loss", autoclose_val)
         config.set("restore_clipboard", clipboard_val)
 
