@@ -10,13 +10,16 @@ from pathlib import Path
 # FASTTRANSLATE_LOG_FILE overrides it (CI, debugging).
 LOG_FILE = Path(os.environ.get("FASTTRANSLATE_LOG_FILE") or (Path.home() / ".fast_translate" / "app.log"))
 
-try:
-    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
-except Exception:
-    pass
+
+def _ensure_log_dir():
+    try:
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
 
 
 def log(msg: str):
+    _ensure_log_dir()
     try:
         with open(LOG_FILE, "a", encoding="utf-8") as f:
             f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n")

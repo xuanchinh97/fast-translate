@@ -21,11 +21,25 @@ CONFIG_FILE = CONFIG_DIR / "config.json"
 
 
 class Config:
+    """User settings in ~/.fast_translate/config.json, read on first access (not at import)."""
+
     def __init__(self):
-        self.data = dict(DEFAULT_CONFIG)
-        self.load()
+        self._data = None
+
+    @property
+    def data(self) -> dict:
+        if self._data is None:
+            self._data = dict(DEFAULT_CONFIG)
+            self.load()
+        return self._data
+
+    @data.setter
+    def data(self, value: dict):
+        self._data = value
 
     def load(self):
+        if self._data is None:
+            self._data = dict(DEFAULT_CONFIG)
         try:
             if CONFIG_FILE.exists():
                 with open(CONFIG_FILE, encoding="utf-8") as f:
@@ -34,7 +48,7 @@ class Config:
                 if "autostart_with_windows" in saved:
                     legacy = saved.pop("autostart_with_windows")
                     saved.setdefault("autostart", legacy)
-                self.data.update(saved)
+                self._data.update(saved)
         except Exception as e:
             print(f"[Config] Error loading config: {e}")
 
@@ -54,5 +68,5 @@ class Config:
         self.save()
 
 
-# Global config instance
+# Shared instance (cheap: the file is read on first use)
 config = Config()

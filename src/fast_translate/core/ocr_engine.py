@@ -73,7 +73,14 @@ def load_image(image_input) -> Image.Image:
 
 class OCREngine:
     def __init__(self, backend: OCRBackend = None):
-        self.backend = backend or get_ocr_backend()
+        self._backend = backend
+
+    @property
+    def backend(self) -> OCRBackend:
+        """The platform OCR backend, created on first use (not at import)"""
+        if self._backend is None:
+            self._backend = get_ocr_backend()
+        return self._backend
 
     @property
     def supported_langs(self) -> list[str]:

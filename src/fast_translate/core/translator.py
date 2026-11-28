@@ -19,10 +19,6 @@ class TranslationResult:
 
 
 class Translator:
-    def __init__(self):
-        self.default_source = config.get("source_lang", "auto")
-        self.default_target = config.get("target_lang", "vi")
-
     def _translate_google_dict_chrome(self, text: str, src: str, tgt: str) -> tuple[str, str]:
         """
         Ultra-fast Google Translate endpoint used by Chrome dictionary extension.

@@ -161,22 +161,40 @@ class TTSEngine(QObject):
 
     def __init__(self):
         super().__init__()
-        self._qt_tts: QTextToSpeech | None = None
+        # Heavy parts are created on first use, not at import time:
+        # QTextToSpeech needs a running QApplication.
+        self._qt_tts_obj: QTextToSpeech | None = None
+        self._qt_tts_ready = False
         self._is_speaking = False
         self._current_generation = 0
         self._offline_process: subprocess.Popen | None = None
-        self.cache_dir = Path.home() / ".fast_translate" / "tts_cache"
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self._cache_dir = Path.home() / ".fast_translate" / "tts_cache"
         self.thread_pool = QThreadPool.globalInstance()
 
-        self._init_qt_tts()
+    @property
+    def cache_dir(self) -> Path:
+        self._cache_dir.mkdir(parents=True, exist_ok=True)
+        return self._cache_dir
 
-    def _init_qt_tts(self):
-        try:
-            self._qt_tts = QTextToSpeech()
-        except Exception as e:
-            print(f"[TTS] QTextToSpeech init failed: {e}")
-            self._qt_tts = None
+    @cache_dir.setter
+    def cache_dir(self, value: Path):
+        self._cache_dir = Path(value)
+
+    @property
+    def _qt_tts(self) -> QTextToSpeech | None:
+        if not self._qt_tts_ready:
+            self._qt_tts_ready = True
+            try:
+                self._qt_tts_obj = QTextToSpeech()
+            except Exception as e:
+                print(f"[TTS] QTextToSpeech init failed: {e}")
+                self._qt_tts_obj = None
+        return self._qt_tts_obj
+
+    @_qt_tts.setter
+    def _qt_tts(self, value):
+        self._qt_tts_ready = True
+        self._qt_tts_obj = value
 
     def has_offline_voice_for(self, lang_code: str) -> bool:
         """Check if a local OS voice exists for given language code (e.g. 'en')"""
