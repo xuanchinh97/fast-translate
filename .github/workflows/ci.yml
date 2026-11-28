@@ -117,13 +117,44 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+      # Use the developer scripts themselves (scripts\windows\*.bat), so CI exercises them
+      - name: Create venv with the selected Python
+        run: python -m venv .venv
 
-      - name: Build FastTranslate.exe
-        run: python -m PyInstaller FastTranslate.spec --clean --noconfirm
+      - name: scripts\windows\setup.bat
+        shell: cmd
+        run: call scripts\windows\setup.bat
+
+      - name: scripts\windows\build.bat
+        shell: cmd
+        run: call scripts\windows\build.bat
+
+      - name: Launch the app via run.bat and run_hidden.vbs
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          # Each launcher must find the repo root, start .venv\Scripts\pythonw.exe src\main.py
+          # and reach the Qt event loop (logged to app.log in the repo root).
+          $launchers = @(
+            @{ name = "run.bat";        file = "cmd.exe";     args = @("/c", "scripts\windows\run.bat") },
+            @{ name = "run_hidden.vbs"; file = "wscript.exe"; args = @("scripts\windows\run_hidden.vbs") }
+          )
+          foreach ($l in $launchers) {
+            Remove-Item app.log -ErrorAction SilentlyContinue
+            Start-Process -FilePath $l.file -ArgumentList $l.args
+            $ok = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Seconds 1
+              if ((Test-Path app.log) -and (Select-String -Path app.log -Pattern "Entering main Qt event loop" -Quiet)) { $ok = $true; break }
+            }
+            Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+            Write-Host "----- app.log after $($l.name) -----"
+            if (Test-Path app.log) { Get-Content app.log }
+            if (-not $ok) { throw "$($l.name) did not start FastTranslate" }
+            Write-Host "OK: $($l.name) started FastTranslate"
+          }
 
       - name: Smoke-test the .exe
         shell: pwsh

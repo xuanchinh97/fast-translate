@@ -137,6 +137,7 @@ Trước khi commit hoặc merge code, luôn chạy bộ kiểm thử để đ�
 
 ### CI (GitHub Actions)
 File `.github/workflows/ci.yml` chạy trên **Windows, macOS và Ubuntu** cho mỗi push / pull request:
+- **build-windows** chạy đúng các script dành cho lập trình viên: `scripts\windows\setup.bat`, rồi `build.bat`. Sau đó mở app qua `run.bat` và `run_hidden.vbs`, chờ `app.log` ghi `Entering main Qt event loop` để chắc các script tìm đúng thư mục gốc.
 - **build-macos / build-windows**: build `.app`/`.dmg` và `.exe`, chạy `--smoke-test` trên chính bản build, rồi tải lên artifact.
 - **Unit & contract tests** (bắt buộc pass): `python -m unittest tests.test_platform tests.test_backends -v`
 - **Integration tests** (chỉ tham khảo, không chặn merge): OCR thật + gọi API dịch qua internet.

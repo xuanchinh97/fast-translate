@@ -69,6 +69,55 @@ class TestMacHotkeyBackendIntercept(unittest.TestCase):
         self.assertIs(backend._intercept(10, sentinel), sentinel)
 
 
+class _FakeQuartz:
+    """Minimal stand-in for PyObjC's Quartz module to drive MacHotkeyBackend on any OS."""
+    kCGSessionEventTap = kCGHeadInsertEventTap = kCGEventTapOptionDefault = 0
+    kCGEventKeyDown = 10
+    kCGEventTapDisabledByTimeout = 0xFFFFFFFE
+    kCGEventTapDisabledByUserInput = 0xFFFFFFFF
+    kCFRunLoopCommonModes = "common"
+
+    def __init__(self, tap_result):
+        import threading
+        self.tap_result = tap_result
+        self._stopped = threading.Event()
+
+    def CGEventMaskBit(self, x): return 1 << x
+    def CGEventTapCreate(self, *args): return self.tap_result
+    def CFMachPortCreateRunLoopSource(self, *args): return object()
+    def CFRunLoopGetCurrent(self): return "loop"
+    def CFRunLoopAddSource(self, *args): pass
+    def CGEventTapEnable(self, *args): pass
+    def CFRunLoopRun(self): self._stopped.wait(5)
+    def CFRunLoopStop(self, loop): self._stopped.set()
+
+
+class TestMacHotkeyBackendStartResult(unittest.TestCase):
+    """start() must report whether the event tap really exists (not just that a thread started)."""
+
+    def _start_with(self, tap_result):
+        fake = _FakeQuartz(tap_result)
+        saved = sys.modules.get("Quartz")
+        sys.modules["Quartz"] = fake
+        try:
+            backend = mac_hotkey.MacHotkeyBackend()
+            ok = backend.start({"text": "alt+d"}, lambda action: None)
+            backend.stop()
+            return ok
+        finally:
+            if saved is None:
+                sys.modules.pop("Quartz", None)
+            else:
+                sys.modules["Quartz"] = saved
+
+    def test_returns_false_when_tap_creation_fails(self):
+        """Missing Accessibility permission: CGEventTapCreate returns None"""
+        self.assertFalse(self._start_with(None))
+
+    def test_returns_true_when_tap_is_created(self):
+        self.assertTrue(self._start_with(object()))
+
+
 class TestHotkeyDisplay(unittest.TestCase):
     def test_windows_display(self):
         self.assertEqual(WindowsDesktopBackend().format_hotkey("alt+shift+d"), "ALT+SHIFT+D")

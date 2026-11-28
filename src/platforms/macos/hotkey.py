@@ -31,6 +31,8 @@ KEYCODES = {
     "f7": 0x62, "f8": 0x64, "f9": 0x65, "f10": 0x6D, "f11": 0x67, "f12": 0x6F,
 }
 
+START_TIMEOUT_SEC = 2.0
+
 Hotkey = Tuple[int, int]  # (modifier mask, keycode)
 
 
@@ -67,6 +69,8 @@ class MacHotkeyBackend(HotkeyBackend):
         self._run_loop = None
         self._thread = None
         self._tap_callback = None
+        # Set by the tap thread once CGEventTapCreate has succeeded or failed
+        self._ready = threading.Event()
 
     def _intercept(self, event_type, event):
         """Runs inside the event tap: must be fast. Return None to swallow the event."""
@@ -87,6 +91,15 @@ class MacHotkeyBackend(HotkeyBackend):
         return event
 
     def _run_event_tap(self):
+        try:
+            self._create_tap_and_run()
+        except Exception as e:
+            log(f"[Hotkey] macOS event tap crashed: {e}")
+            self._tap = None
+        finally:
+            self._ready.set()  # never leave start() waiting
+
+    def _create_tap_and_run(self):
         import Quartz
 
         def _tap_callback(proxy, event_type, event, refcon):
@@ -107,8 +120,10 @@ class MacHotkeyBackend(HotkeyBackend):
             None,
         )
         if not self._tap:
+            self._tap = None
             log("[Hotkey] CGEventTapCreate failed: grant Accessibility / Input Monitoring "
                 "permission (System Settings > Privacy & Security) then restart the app")
+            self._ready.set()
             return
 
         source = Quartz.CFMachPortCreateRunLoopSource(None, self._tap, 0)
@@ -116,6 +131,7 @@ class MacHotkeyBackend(HotkeyBackend):
         Quartz.CFRunLoopAddSource(self._run_loop, source, Quartz.kCFRunLoopCommonModes)
         Quartz.CGEventTapEnable(self._tap, True)
         log("[Hotkey] macOS event tap running")
+        self._ready.set()
         Quartz.CFRunLoopRun()
         log("[Hotkey] macOS event tap stopped")
 
@@ -123,9 +139,14 @@ class MacHotkeyBackend(HotkeyBackend):
         self._callback = callback
         self._bindings = [(action, parse_hotkey(hk)) for action, hk in bindings.items()]
         log(f"[Hotkey] macOS hotkeys: {self._bindings}")
+        self._ready.clear()
         self._thread = threading.Thread(target=self._run_event_tap, name="FastTranslateHotkeys", daemon=True)
         self._thread.start()
-        return True
+        # Report the real outcome: the tap is created on the thread, usually within milliseconds
+        if not self._ready.wait(timeout=START_TIMEOUT_SEC):
+            log("[Hotkey] macOS event tap did not start in time")
+            return False
+        return self._tap is not None
 
     def stop(self) -> None:
         try:
