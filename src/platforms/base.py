@@ -63,7 +63,8 @@ class InputBackend(ABC):
             import pyperclip
             return pyperclip.paste() or ""
         except Exception:
-            return ""
+            clipboard = _qt_clipboard_on_gui_thread()
+            return clipboard.text() if clipboard is not None else ""
 
     def set_clipboard_text(self, text: str) -> bool:
         if text is None:
@@ -73,7 +74,25 @@ class InputBackend(ABC):
             pyperclip.copy(text)
             return True
         except Exception:
-            return False
+            # e.g. Linux without xclip/wl-clipboard: Qt's clipboard always works
+            clipboard = _qt_clipboard_on_gui_thread()
+            if clipboard is None:
+                return False
+            clipboard.setText(text)
+            return True
+
+
+def _qt_clipboard_on_gui_thread():
+    """QClipboard, but only on the Qt GUI thread (it is not thread-safe); else None"""
+    try:
+        from PySide6.QtCore import QThread
+        from PySide6.QtGui import QGuiApplication
+        app = QGuiApplication.instance()
+        if app is None or QThread.currentThread() is not app.thread():
+            return None
+        return QGuiApplication.clipboard()
+    except Exception:
+        return None
 
 
 class OCRBackend(ABC):

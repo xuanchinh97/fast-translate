@@ -229,6 +229,9 @@ class FastTranslateApp:
 
 
 def main():
+    if "--smoke-test" in sys.argv:
+        from src.selftest import run_smoke_test
+        sys.exit(run_smoke_test())
     log("[Main] FastTranslate starting...")
     app = FastTranslateApp()
     code = app.run()

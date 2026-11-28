@@ -130,8 +130,14 @@ Trước khi commit hoặc merge code, luôn chạy bộ kiểm thử để đ�
 
 ---
 
+### Đóng gói (PyInstaller)
+- `FastTranslate.spec` dùng chung: trên Windows build ra một file `.exe`; trên macOS build kiểu onedir rồi bọc thành `.app` qua `BUNDLE`, kèm `Info.plist`, icon `.icns` sinh từ `assets/icon.png` và entitlements trong `packaging/macos/`.
+- Thêm một module chỉ được import lúc chạy (lazy import, `importlib`) thì phải khai báo trong `hiddenimports` của spec. Nếu quên, CI sẽ báo lỗi ở bước `--smoke-test`.
+- `python src/main.py --smoke-test` (hoặc chạy file thực thi đã build kèm `--smoke-test`) kiểm tra việc import và khởi tạo mọi backend và widget mà không hiện giao diện. Kết quả ghi ra `$FASTTRANSLATE_SMOKE_REPORT` nếu biến này được đặt, ngược lại in ra stdout.
+
 ### CI (GitHub Actions)
 File `.github/workflows/ci.yml` chạy trên **Windows, macOS và Ubuntu** cho mỗi push / pull request:
+- **build-macos / build-windows**: build `.app`/`.dmg` và `.exe`, chạy `--smoke-test` trên chính bản build, rồi tải lên artifact.
 - **Unit & contract tests** (bắt buộc pass): `python -m unittest tests.test_platform tests.test_backends -v`
 - **Integration tests** (chỉ tham khảo, không chặn merge): OCR thật + gọi API dịch qua internet.
 

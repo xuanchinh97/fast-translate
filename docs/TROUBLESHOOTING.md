@@ -92,3 +92,19 @@ Sau khi quét vùng màn hình, popup hiện thông báo chờ lâu mới ra k�
   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.fasttranslate.app.plist
   ```
 - Nếu di chuyển thư mục dự án, tắt rồi bật lại tùy chọn để plist trỏ tới đường dẫn mới.
+
+---
+
+## 8. macOS: Bản `FastTranslate.app` — Gatekeeper chặn / mất quyền sau khi cập nhật
+
+- **"FastTranslate can't be opened because Apple cannot check it…"**: bản build chưa được notarize. Chuột phải vào app › **Open** › **Open** (chỉ cần làm lần đầu), hoặc:
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/FastTranslate.app
+  ```
+- **Phím tắt ngừng hoạt động sau khi build hoặc cập nhật app**: macOS gắn quyền Accessibility, Input Monitoring và Screen Recording theo chữ ký của app. Bản ký ad-hoc đổi chữ ký sau mỗi lần build, nên quyền cũ không còn khớp. Vào System Settings › Privacy & Security, xóa **FastTranslate** khỏi từng danh sách (nút `−`), thêm lại, rồi mở lại app. Ký bằng Developer ID (`CODESIGN_IDENTITY`) thì không gặp lỗi này.
+- **Không tự khởi động cùng macOS**: nếu app được mở thẳng từ file `.dmg` hoặc từ thư mục Downloads (Gatekeeper chạy app từ một bản sao tạm, gọi là App Translocation), FastTranslate cố ý không tạo LaunchAgent, vì đường dẫn đó sẽ mất. Kéo app vào **Applications**, mở lại, rồi bật lại "Khởi động cùng macOS".
+- **Kiểm tra nhanh bản build**:
+  ```bash
+  /Applications/FastTranslate.app/Contents/MacOS/FastTranslate --smoke-test
+  ```
+  Lệnh này in ra báo cáo JSON. Mục nào có `"ok": false` kèm traceback là module bị thiếu khi đóng gói.

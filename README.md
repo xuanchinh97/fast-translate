@@ -82,6 +82,15 @@ Phần mềm dịch thuật tức thì chạy ngầm trên **Windows** và **mac
 
 ### 🍎 macOS
 
+#### Cách 1: Cài ứng dụng `FastTranslate.app` (khuyên dùng)
+Mở file `FastTranslate-<phiên bản>-arm64.dmg`, rồi kéo **FastTranslate** vào **Applications**. File này tự build bằng `./build_macos.sh` (xem mục Đóng gói), hoặc tải từ artifact **FastTranslate-macOS** của GitHub Actions.
+
+Lần đầu mở app, cấp quyền cho chính **FastTranslate** trong System Settings › Privacy & Security: **Accessibility**, **Input Monitoring**, **Screen Recording**. Bản `.app` không cần cấp quyền cho Terminal hay `python`.
+
+> Bản build chưa ký bằng Developer ID nên Gatekeeper sẽ chặn ở lần mở đầu tiên. Chuột phải vào app › **Open** › **Open**.
+
+#### Cách 2: Chạy từ mã nguồn
+
 ```bash
 ./setup_macos.sh
 ```
@@ -127,13 +136,41 @@ Nhấp đúp chuột vào file **`run.bat`** trong thư mục dự án. Ứng d�
 
 ---
 
-## 📦 Đóng gói file thực thi độc lập (.exe)
+## 📦 Đóng gói ứng dụng
 
-Để đóng gói lại ứng dụng thành file `.exe` duy nhất bất kỳ lúc nào:
+Cả hai nền tảng dùng chung file `FastTranslate.spec` (PyInstaller).
+
+### 🪟 Windows (.exe)
 ```powershell
 .\build.bat
 ```
-File thực thi độc lập sẽ được tạo ra tại thư mục `dist\FastTranslate.exe`.
+Kết quả: `dist\FastTranslate.exe` (một file duy nhất).
+
+### 🍎 macOS (.app + .dmg)
+```bash
+./build_macos.sh
+```
+Kết quả: `dist/FastTranslate.app` và `dist/FastTranslate-<phiên bản>-<arch>.dmg`. Script lần lượt:
+1. build bằng PyInstaller (onedir, bọc thành `.app`, kèm `Info.plist` có `LSUIElement` để ẩn icon Dock);
+2. ký số;
+3. chạy thử bản build bằng `--smoke-test` để phát hiện module bị thiếu khi đóng gói;
+4. tạo file `.dmg`.
+
+| Biến môi trường | Tác dụng |
+| :--- | :--- |
+| *(không đặt gì)* | Ký **ad-hoc**: chạy được trên máy build. Mỗi lần build lại phải cấp quyền lại. Máy khác phải mở bằng chuột phải › Open. |
+| `CODESIGN_IDENTITY="Developer ID Application: Tên (TEAMID)"` | Ký thật kèm hardened runtime (`packaging/macos/entitlements.plist`). Quyền đã cấp được giữ qua các lần build. |
+| `NOTARY_PROFILE=<profile>` | Notarize và staple file `.dmg` qua `xcrun notarytool`. Cần `CODESIGN_IDENTITY`. Có bước này thì Gatekeeper không còn cảnh báo. |
+| `TARGET_ARCH=arm64\|x86_64\|universal2` | Kiến trúc build. Mặc định là kiến trúc của Python đang dùng. `universal2` cần Python bản universal2 từ python.org. |
+| `SKIP_DMG=1` | Không tạo `.dmg`. |
+
+Ký và notarize cần tài khoản Apple Developer (99 USD/năm). Tạo profile một lần:
+```bash
+xcrun notarytool store-credentials fasttranslate --apple-id "<email>" --team-id "<TEAMID>"
+```
+
+### CI
+Mỗi lần push, GitHub Actions build `.exe` và `.dmg`, chạy `--smoke-test` trên chính bản build, rồi đính kèm kết quả vào artifact **FastTranslate-Windows** và **FastTranslate-macOS** của lần chạy đó.
 
 ---
 

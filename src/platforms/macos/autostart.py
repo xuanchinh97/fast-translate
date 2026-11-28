@@ -3,7 +3,7 @@ import plistlib
 import sys
 from pathlib import Path
 
-from src.logger import PROJECT_ROOT
+from src.logger import PROJECT_ROOT, log
 from src.platforms.base import AutostartBackend
 
 LAUNCH_AGENT_LABEL = "com.fasttranslate.app"
@@ -21,6 +21,15 @@ def program_arguments() -> list:
     if getattr(sys, "frozen", False):
         return [sys.executable]
     return [python_executable(), str(PROJECT_ROOT / "src" / "main.py")]
+
+
+def is_transient_location(executable: str) -> bool:
+    """
+    Running straight from a mounted .dmg (/Volumes/...) or from Gatekeeper's
+    App Translocation copy: the path disappears later, so it must not be used
+    for the LaunchAgent. The user should first move the app to /Applications.
+    """
+    return executable.startswith("/Volumes/") or "/AppTranslocation/" in executable
 
 
 def build_launch_agent_plist() -> dict:
@@ -52,6 +61,10 @@ class MacAutostartBackend(AutostartBackend):
             return False
 
     def enable(self) -> bool:
+        if getattr(sys, "frozen", False) and is_transient_location(sys.executable):
+            log(f"[Autostart] Skipped: app runs from a temporary location ({sys.executable}); "
+                "move FastTranslate.app to /Applications first")
+            return False
         try:
             self.plist_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.plist_path, "wb") as f:

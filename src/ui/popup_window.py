@@ -4,12 +4,11 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QTextEdit,
     QPushButton, QGraphicsDropShadowEffect, QFrame, QSizePolicy, QMenu
 )
-import pyperclip
 from src.config import config
 from src.core.translator import translator, TranslationResult
 from src.core.tts_engine import tts_engine
 from src.ui.styles import DARK_THEME
-from src.platforms import get_desktop
+from src.platforms import get_desktop, get_input_backend
 
 
 class TranslationSignals(QObject):
@@ -273,7 +272,8 @@ class PopupWindow(QWidget):
         if not text or state in ("error", "empty", "translating"):
             return
         try:
-            pyperclip.copy(text)
+            if not get_input_backend().set_clipboard_text(text):
+                raise RuntimeError("clipboard unavailable")
             self.copy_btn.setText("✓ Đã chép!")
             self.copy_btn.setProperty("copied", "true")
             self.copy_btn.style().unpolish(self.copy_btn)

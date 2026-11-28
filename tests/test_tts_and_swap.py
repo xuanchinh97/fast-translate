@@ -8,6 +8,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from PySide6.QtWidgets import QApplication
+from src.platforms import IS_WINDOWS, IS_MACOS
 from src.core.tts_engine import tts_engine, split_text_into_chunks
 from src.ui.popup_window import PopupWindow
 from src.core.translator import TranslationResult
@@ -26,10 +27,12 @@ class TestTTSAndSwap(unittest.TestCase):
         self.popup.close()
 
     def test_tts_engine_initialized(self):
-        """Kiểm tra TTSEngine khởi tạo và nhận diện giọng đọc Windows"""
+        """Kiểm tra TTSEngine khởi tạo và nhận diện giọng đọc offline (SAPI trên Windows, `say` trên macOS)"""
         self.assertIsNotNone(tts_engine)
+        if not (IS_WINDOWS or IS_MACOS):
+            self.skipTest("No offline system voices on this OS (Linux CI)")
         has_en = tts_engine.has_offline_voice_for("en")
-        self.assertTrue(has_en, "Should have English offline voice on Windows")
+        self.assertTrue(has_en, "Should have an English offline voice on Windows / macOS")
 
     def test_split_text_into_chunks_short_text(self):
         """Văn bản ngắn hơn max_chars giữ nguyên thành 1 chunk duy nhất"""

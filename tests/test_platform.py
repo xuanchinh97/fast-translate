@@ -10,7 +10,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.platforms.windows import hotkey as win_hotkey
 from src.platforms.windows.desktop import WindowsDesktopBackend
 from src.platforms.macos import hotkey as mac_hotkey
-from src.platforms.macos.autostart import build_launch_agent_plist, LAUNCH_AGENT_LABEL, MacAutostartBackend
+from src.platforms.macos.autostart import is_transient_location, build_launch_agent_plist, LAUNCH_AGENT_LABEL, MacAutostartBackend
 from src.platforms.macos.desktop import MacDesktopBackend
 from src.platforms.macos.ocr import MacOCRBackend
 from src.core.ocr_engine import unwrap_lines
@@ -85,6 +85,12 @@ class TestLaunchAgent(unittest.TestCase):
         self.assertTrue(plist["RunAtLoad"])
         self.assertTrue(plist["ProgramArguments"][-1].endswith("main.py"))
         self.assertEqual(Path(plist["WorkingDirectory"]), PROJECT_ROOT)
+
+    def test_transient_locations_are_rejected(self):
+        self.assertTrue(is_transient_location("/Volumes/FastTranslate/FastTranslate.app/Contents/MacOS/FastTranslate"))
+        self.assertTrue(is_transient_location(
+            "/private/var/folders/ab/AppTranslocation/1234/d/FastTranslate.app/Contents/MacOS/FastTranslate"))
+        self.assertFalse(is_transient_location("/Applications/FastTranslate.app/Contents/MacOS/FastTranslate"))
 
     def test_enable_disable_roundtrip(self):
         import tempfile
