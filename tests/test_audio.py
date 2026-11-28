@@ -34,6 +34,9 @@ class TestMacAudioParsing(unittest.TestCase):
 class TestMacAudioInterrupt(unittest.TestCase):
     def test_speak_offline_stops_quickly_when_cancelled(self):
         backend = MacAudioBackend()
+        # Warm the `say -v ?` voice listing first (cached after the first call): on a cold
+        # CI runner it alone takes ~1s and is not part of the cancel latency we measure.
+        backend.voice_for("en")
         deadline = time.time() + 0.3
         t0 = time.time()
         backend.speak_offline("This sentence is long enough to keep speaking for several seconds " * 3,
