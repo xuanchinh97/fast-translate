@@ -116,7 +116,8 @@ class FastTranslateApp:
 
         # Update checker bindings
         self.updater.update_available.connect(
-            lambda info: self.tray.notify_update_available(info.version, info.download_url, info.page_url))
+            lambda info: self.tray.notify_update_available(info.version, info.download_url, info.page_url)
+        )
         self.updater.up_to_date.connect(lambda: self.tray.notify_up_to_date(__version__))
         self.updater.check_failed.connect(lambda _err: self.tray.notify_update_check_failed())
 
@@ -147,7 +148,7 @@ class FastTranslateApp:
                 "FastTranslate",
                 "Đã lưu cài đặt và áp dụng phím tắt mới!",
                 QSystemTrayIcon.MessageIcon.Information,
-                2500
+                2500,
             )
         except Exception:
             pass
@@ -235,6 +236,7 @@ def main():
     _prepare_process()
     if "--smoke-test" in sys.argv:
         from fast_translate.selftest import run_smoke_test
+
         sys.exit(run_smoke_test())
     log("[Main] FastTranslate starting...")
     app = FastTranslateApp()

@@ -33,8 +33,11 @@ class TestMacAudioInterrupt(unittest.TestCase):
         backend.voice_for("en")
         deadline = time.time() + 0.3
         t0 = time.time()
-        backend.speak_offline("This sentence is long enough to keep speaking for several seconds " * 3,
-                              "en", lambda: time.time() < deadline)
+        backend.speak_offline(
+            "This sentence is long enough to keep speaking for several seconds " * 3,
+            "en",
+            lambda: time.time() < deadline,
+        )
         self.assertLess(time.time() - t0, 1.5, "cancel must interrupt `say` promptly")
 
 

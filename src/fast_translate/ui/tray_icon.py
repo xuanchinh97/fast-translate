@@ -108,25 +108,34 @@ class TrayIcon(QSystemTrayIcon):
         self.download_update_act.setVisible(True)
         self.showMessage(
             "FastTranslate - Có bản mới",
-            f"Phiên bản {version} đã có. Bấm vào thông báo hoặc chọn \"Tải bản mới\" trong menu để tải về.",
+            f'Phiên bản {version} đã có. Bấm vào thông báo hoặc chọn "Tải bản mới" trong menu để tải về.',
             QSystemTrayIcon.MessageIcon.Information,
-            8000
+            8000,
         )
 
     def notify_up_to_date(self, version: str):
         self._pending_message_url = None
-        self.showMessage("FastTranslate", f"Bạn đang dùng phiên bản mới nhất ({version}).",
-                         QSystemTrayIcon.MessageIcon.Information, 3000)
+        self.showMessage(
+            "FastTranslate",
+            f"Bạn đang dùng phiên bản mới nhất ({version}).",
+            QSystemTrayIcon.MessageIcon.Information,
+            3000,
+        )
 
     def notify_update_check_failed(self):
         self._pending_message_url = None
-        self.showMessage("FastTranslate", "Không kiểm tra được cập nhật. Hãy kiểm tra kết nối mạng.",
-                         QSystemTrayIcon.MessageIcon.Warning, 3000)
+        self.showMessage(
+            "FastTranslate",
+            "Không kiểm tra được cập nhật. Hãy kiểm tra kết nối mạng.",
+            QSystemTrayIcon.MessageIcon.Warning,
+            3000,
+        )
 
     def _open_update_page(self):
         if self._update_url:
             from PySide6.QtCore import QUrl
             from PySide6.QtGui import QDesktopServices
+
             QDesktopServices.openUrl(QUrl(self._update_url))
 
     def _on_message_clicked(self):
@@ -134,6 +143,7 @@ class TrayIcon(QSystemTrayIcon):
         if url:
             from PySide6.QtCore import QUrl
             from PySide6.QtGui import QDesktopServices
+
             QDesktopServices.openUrl(QUrl(url))
 
     def update_labels(self):
@@ -154,7 +164,7 @@ class TrayIcon(QSystemTrayIcon):
                 "FastTranslate",
                 f"Đang hoạt động!\n👉 {text_hk}: Dịch từ bôi đen\n👉 {ocr_hk}: Chụp màn hình OCR",
                 QSystemTrayIcon.MessageIcon.Information,
-                2500
+                2500,
             )
 
     def _handle_autostart_toggle(self, enabled: bool):
@@ -169,7 +179,7 @@ class TrayIcon(QSystemTrayIcon):
             "FastTranslate - Đã khởi động",
             f"Ứng dụng đang chạy ngầm!\n• {text_hk}: Dịch văn bản bôi đen\n• {ocr_hk}: Chụp màn hình OCR",
             QSystemTrayIcon.MessageIcon.Information,
-            3500
+            3500,
         )
 
     def notify_permission_required(self, missing: list):
@@ -180,5 +190,5 @@ class TrayIcon(QSystemTrayIcon):
             "Mở System Settings › Privacy & Security, bật quyền cho Python/Terminal "
             "rồi khởi động lại FastTranslate.",
             QSystemTrayIcon.MessageIcon.Warning,
-            8000
+            8000,
         )

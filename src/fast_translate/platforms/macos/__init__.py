@@ -1,4 +1,5 @@
 """macOS 12+ backends (PyObjC: Quartz, Vision, AppKit)."""
+
 from fast_translate.platforms.macos.audio import MacAudioBackend as AudioBackendImpl
 from fast_translate.platforms.macos.autostart import MacAutostartBackend as AutostartBackendImpl
 from fast_translate.platforms.macos.desktop import MacDesktopBackend as DesktopBackendImpl

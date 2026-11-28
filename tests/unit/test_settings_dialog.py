@@ -39,12 +39,7 @@ class TestSettingsDialog(unittest.TestCase):
 
         # Mô phỏng bấm Ctrl + Alt + T (trên macOS Qt báo phím ⌃ Control là MetaModifier)
         ctrl_flag = Qt.KeyboardModifier.MetaModifier if IS_MACOS else Qt.KeyboardModifier.ControlModifier
-        event = QKeyEvent(
-            QKeyEvent.Type.KeyPress,
-            Qt.Key.Key_T,
-            ctrl_flag | Qt.KeyboardModifier.AltModifier,
-            "t"
-        )
+        event = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_T, ctrl_flag | Qt.KeyboardModifier.AltModifier, "t")
         hk.keyPressEvent(event)
         self.assertFalse(hk._is_recording)
         self.assertIn("ctrl", hk.get_hotkey())

@@ -4,6 +4,7 @@ Check GitHub Releases for a newer FastTranslate and tell the user (no auto-insta
 The check runs in a background thread; results come back as Qt signals on the main thread.
 Only the public "latest release" endpoint is queried: no personal data is sent.
 """
+
 import json
 import re
 import sys
@@ -66,15 +67,19 @@ def parse_release(data: dict, platform: str = sys.platform) -> ReleaseInfo | Non
     if not parse_version(version):
         return None
     page = data.get("html_url") or RELEASES_PAGE
-    return ReleaseInfo(version=version, page_url=page,
-                       download_url=pick_asset_url(data.get("assets", []), platform) or page)
+    return ReleaseInfo(
+        version=version, page_url=page, download_url=pick_asset_url(data.get("assets", []), platform) or page
+    )
 
 
 def fetch_latest_release() -> ReleaseInfo | None:
-    req = urllib.request.Request(LATEST_RELEASE_API, headers={
-        "Accept": "application/vnd.github+json",
-        "User-Agent": f"FastTranslate/{__version__}",
-    })
+    req = urllib.request.Request(
+        LATEST_RELEASE_API,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": f"FastTranslate/{__version__}",
+        },
+    )
     try:
         with net.urlopen(req, timeout=TIMEOUT_SEC) as resp:
             return parse_release(json.loads(resp.read().decode("utf-8")))
@@ -111,6 +116,7 @@ class UpdateChecker(QObject):
     up_to_date(): manual check only, already on the latest version
     check_failed(str): manual check only, network/API error
     """
+
     update_available = Signal(object)
     up_to_date = Signal()
     check_failed = Signal(str)
@@ -126,8 +132,9 @@ class UpdateChecker(QObject):
         if not manual and not config.get("check_updates", True):
             return
         self._task = _CheckTask(self._fetch)
-        self._task.signals.done.connect(lambda info, err: self._on_done(info, err, manual),
-                                        Qt.ConnectionType.QueuedConnection)
+        self._task.signals.done.connect(
+            lambda info, err: self._on_done(info, err, manual), Qt.ConnectionType.QueuedConnection
+        )
         QThreadPool.globalInstance().start(self._task)
 
     def _on_done(self, info: ReleaseInfo | None, error: str, manual: bool):

@@ -35,7 +35,7 @@ class Translator:
             headers={
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
                 "Accept": "*/*",
-            }
+            },
         )
         with net.urlopen(req, timeout=3.5) as response:
             content = response.read().decode("utf-8")
@@ -58,10 +58,7 @@ class Translator:
         from_lang = "en" if src == "auto" else src
         encoded_text = urllib.parse.quote(text)
         url = f"https://api.mymemory.translated.net/get?q={encoded_text}&langpair={from_lang}|{tgt}"
-        req = urllib.request.Request(
-            url,
-            headers={"User-Agent": "Mozilla/5.0"}
-        )
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with net.urlopen(req, timeout=6) as response:
             data = json.loads(response.read().decode("utf-8"))
             if "responseData" in data and "translatedText" in data["responseData"]:
@@ -106,7 +103,7 @@ class Translator:
             source_lang=detected.upper() if detected else src.upper(),
             target_lang=tgt.upper(),
             success=success,
-            error_message=err
+            error_message=err,
         )
 
 

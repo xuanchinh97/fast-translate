@@ -21,6 +21,7 @@ class WindowsOCRBackend(OCRBackend):
     def _discover_languages(self) -> list[str]:
         """Discover available language recognizers on this Windows machine"""
         import winocr
+
         langs = []
         for tag in self.CANDIDATE_LANGS:
             try:
@@ -39,6 +40,7 @@ class WindowsOCRBackend(OCRBackend):
 
     def recognize_lines(self, image: Image.Image, lang: str | None = None) -> list[str]:
         import winocr
+
         img = image if image.mode == "RGBA" else image.convert("RGBA")
 
         target_lang = lang or self.default_lang

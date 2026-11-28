@@ -42,6 +42,7 @@ class TranslationTask(QRunnable):
 
 class SourceTextEdit(QTextEdit):
     """QTextEdit hỗ trợ chỉnh sửa văn bản gốc với phím tắt điều hướng nhanh"""
+
     submit_requested = Signal()
     escape_requested = Signal()
     copy_requested = Signal()
@@ -60,20 +61,27 @@ class SourceTextEdit(QTextEdit):
             return
 
         # Ctrl+Enter -> Dịch ngay lập tức
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and (event.modifiers() & Qt.KeyboardModifier.ControlModifier):
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and (
+            event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        ):
             self.submit_requested.emit()
             event.accept()
             return
 
         # Ctrl+Shift+C -> Sao chép kết quả dịch
-        if event.key() == Qt.Key.Key_C and (event.modifiers() & Qt.KeyboardModifier.ControlModifier) and (event.modifiers() & Qt.KeyboardModifier.ShiftModifier):
+        if (
+            event.key() == Qt.Key.Key_C
+            and (event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+            and (event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        ):
             self.copy_requested.emit()
             event.accept()
             return
 
         # Ctrl+T hoặc Alt+S -> Hoán đổi nhanh chiều dịch
-        if (event.key() == Qt.Key.Key_T and (event.modifiers() & Qt.KeyboardModifier.ControlModifier)) or \
-           (event.key() == Qt.Key.Key_S and (event.modifiers() & Qt.KeyboardModifier.AltModifier)):
+        if (event.key() == Qt.Key.Key_T and (event.modifiers() & Qt.KeyboardModifier.ControlModifier)) or (
+            event.key() == Qt.Key.Key_S and (event.modifiers() & Qt.KeyboardModifier.AltModifier)
+        ):
             self.swap_requested.emit()
             event.accept()
             return
@@ -116,11 +124,7 @@ class PopupWindow(QWidget):
         tts_engine.speaking_finished.connect(self._on_speaking_finished)
 
     def init_window_flags(self):
-        self.setWindowFlags(
-            Qt.WindowType.FramelessWindowHint |
-            Qt.WindowType.WindowStaysOnTopHint |
-            Qt.WindowType.Tool
-        )
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.resize(config.get("window_width", 400), config.get("window_height", 275))
 
@@ -443,7 +447,7 @@ class PopupWindow(QWidget):
         curr_tgt = self.target_lang.lower()
 
         for label, s, t in pairs:
-            is_active = (s == curr_src and t == curr_tgt)
+            is_active = s == curr_src and t == curr_tgt
             prefix = "✓  " if is_active else "    "
             action = menu.addAction(f"{prefix}{label}")
             action.triggered.connect(lambda checked=False, src=s, tgt=t: self.set_language_pair(src, tgt))
@@ -469,7 +473,9 @@ class PopupWindow(QWidget):
 
     def speak_source_text(self):
         """Phát âm hoặc dừng phát âm văn bản gốc (Bấm lần 2 để dừng)"""
-        if self.speak_source_btn.text() == "⏹ Dừng" or (tts_engine.is_speaking() and self._current_speaking_target == "source"):
+        if self.speak_source_btn.text() == "⏹ Dừng" or (
+            tts_engine.is_speaking() and self._current_speaking_target == "source"
+        ):
             tts_engine.stop()
             self._current_speaking_target = None
             self._update_tts_buttons_state()
@@ -487,7 +493,9 @@ class PopupWindow(QWidget):
 
     def speak_target_text(self):
         """Phát âm hoặc dừng phát âm bản dịch (Bấm lần 2 để dừng)"""
-        if self.speak_target_btn.text() == "⏹ Dừng" or (tts_engine.is_speaking() and self._current_speaking_target == "target"):
+        if self.speak_target_btn.text() == "⏹ Dừng" or (
+            tts_engine.is_speaking() and self._current_speaking_target == "target"
+        ):
             tts_engine.stop()
             self._current_speaking_target = None
             self._update_tts_buttons_state()
@@ -678,6 +686,7 @@ class PopupWindow(QWidget):
         self.card.update()
         self.update()
         from PySide6.QtWidgets import QApplication
+
         app = QApplication.instance()
         if app:
             app.processEvents()
@@ -728,8 +737,9 @@ class PopupWindow(QWidget):
             event.accept()
             return
         # Ctrl+T / Alt+S để hoán đổi chiều dịch
-        if (event.key() == Qt.Key.Key_T and (event.modifiers() & Qt.KeyboardModifier.ControlModifier)) or \
-           (event.key() == Qt.Key.Key_S and (event.modifiers() & Qt.KeyboardModifier.AltModifier)):
+        if (event.key() == Qt.Key.Key_T and (event.modifiers() & Qt.KeyboardModifier.ControlModifier)) or (
+            event.key() == Qt.Key.Key_S and (event.modifiers() & Qt.KeyboardModifier.AltModifier)
+        ):
             self.swap_language_direction()
             event.accept()
             return

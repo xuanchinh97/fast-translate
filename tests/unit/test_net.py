@@ -1,4 +1,5 @@
 """HTTPS context used by translator / TTS / update checker (offline checks)."""
+
 import os
 import unittest
 from pathlib import Path
@@ -16,15 +17,20 @@ class TestSSLContext(unittest.TestCase):
 
     def test_uses_certifi_bundle_by_default(self):
         import certifi
+
         env = {k: v for k, v in os.environ.items() if k not in ("SSL_CERT_FILE", "SSL_CERT_DIR")}
-        with mock.patch.dict(os.environ, env, clear=True), \
-                mock.patch("ssl.create_default_context", wraps=net.ssl.create_default_context) as create:
+        with (
+            mock.patch.dict(os.environ, env, clear=True),
+            mock.patch("ssl.create_default_context", wraps=net.ssl.create_default_context) as create,
+        ):
             net.ssl_context()
         create.assert_called_once_with(cafile=certifi.where())
 
     def test_honours_user_ssl_cert_file(self):
-        with mock.patch.dict(os.environ, {"SSL_CERT_FILE": "/custom/ca.pem"}), \
-                mock.patch("ssl.create_default_context") as create:
+        with (
+            mock.patch.dict(os.environ, {"SSL_CERT_FILE": "/custom/ca.pem"}),
+            mock.patch("ssl.create_default_context") as create,
+        ):
             net.ssl_context()
         create.assert_called_once_with()
 
@@ -34,7 +40,11 @@ class TestSSLContext(unittest.TestCase):
             self.assertGreater(net.ca_certificate_count(), 50)
 
     def test_all_https_callers_use_the_shared_context(self):
-        for rel in ("src/fast_translate/core/translator.py", "src/fast_translate/core/tts_engine.py", "src/fast_translate/core/update_checker.py"):
+        for rel in (
+            "src/fast_translate/core/translator.py",
+            "src/fast_translate/core/tts_engine.py",
+            "src/fast_translate/core/update_checker.py",
+        ):
             source = (PROJECT_ROOT / rel).read_text(encoding="utf-8")
             self.assertNotIn("urllib.request.urlopen(", source, f"{rel} must use net.urlopen")
 

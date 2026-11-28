@@ -61,8 +61,7 @@ class TestSelectedTextFacade(unittest.TestCase):
         self.assertEqual(get_selected_text(backend), "")
         self.assertEqual(backend.shortcut_calls, 1)
         self.assertEqual(backend.fallback_calls, 1, "second-chance copy must be tried")
-        self.assertEqual(backend.clipboard, "Old clipboard content from previous action",
-                         "clipboard must not be wiped")
+        self.assertEqual(backend.clipboard, "Old clipboard content from previous action", "clipboard must not be wiped")
 
     def test_captures_selection_from_shortcut(self):
         backend = FakeInputBackend(clipboard="old", selection="  Newly selected text  ")
@@ -136,6 +135,7 @@ class TestNativeClipboard(unittest.TestCase):
 class TestWindowsInputStructures(unittest.TestCase):
     def test_make_key_input_structure(self):
         from fast_translate.platforms.windows.input import VK_C, make_key
+
         inp = make_key(VK_C, scan=0x2E, flags=0)
         self.assertEqual(inp.type, 1)
         self.assertEqual(inp.union.ki.wVk, VK_C)

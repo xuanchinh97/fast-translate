@@ -5,6 +5,7 @@ Matching uses virtual keycodes (keyboard position), so Option+D works even thoug
 it produces "∂"; matched events are swallowed so that character never reaches the
 front application. Requires Accessibility / Input Monitoring permission.
 """
+
 import threading
 
 from fast_translate.logger import log
@@ -19,15 +20,66 @@ MODIFIER_MASK = FLAG_SHIFT | FLAG_CONTROL | FLAG_ALTERNATE | FLAG_COMMAND
 
 # Carbon kVK_* virtual keycodes (ANSI layout position; independent of Option-modified chars)
 KEYCODES = {
-    "a": 0x00, "s": 0x01, "d": 0x02, "f": 0x03, "h": 0x04, "g": 0x05, "z": 0x06,
-    "x": 0x07, "c": 0x08, "v": 0x09, "b": 0x0B, "q": 0x0C, "w": 0x0D, "e": 0x0E,
-    "r": 0x0F, "y": 0x10, "t": 0x11, "1": 0x12, "2": 0x13, "3": 0x14, "4": 0x15,
-    "6": 0x16, "5": 0x17, "=": 0x18, "9": 0x19, "7": 0x1A, "-": 0x1B, "8": 0x1C,
-    "0": 0x1D, "]": 0x1E, "o": 0x1F, "u": 0x20, "[": 0x21, "i": 0x22, "p": 0x23,
-    "l": 0x25, "j": 0x26, "'": 0x27, "k": 0x28, ";": 0x29, "\\": 0x2A, ",": 0x2B,
-    "/": 0x2C, "n": 0x2D, "m": 0x2E, ".": 0x2F, "space": 0x31, "`": 0x32,
-    "f1": 0x7A, "f2": 0x78, "f3": 0x63, "f4": 0x76, "f5": 0x60, "f6": 0x61,
-    "f7": 0x62, "f8": 0x64, "f9": 0x65, "f10": 0x6D, "f11": 0x67, "f12": 0x6F,
+    "a": 0x00,
+    "s": 0x01,
+    "d": 0x02,
+    "f": 0x03,
+    "h": 0x04,
+    "g": 0x05,
+    "z": 0x06,
+    "x": 0x07,
+    "c": 0x08,
+    "v": 0x09,
+    "b": 0x0B,
+    "q": 0x0C,
+    "w": 0x0D,
+    "e": 0x0E,
+    "r": 0x0F,
+    "y": 0x10,
+    "t": 0x11,
+    "1": 0x12,
+    "2": 0x13,
+    "3": 0x14,
+    "4": 0x15,
+    "6": 0x16,
+    "5": 0x17,
+    "=": 0x18,
+    "9": 0x19,
+    "7": 0x1A,
+    "-": 0x1B,
+    "8": 0x1C,
+    "0": 0x1D,
+    "]": 0x1E,
+    "o": 0x1F,
+    "u": 0x20,
+    "[": 0x21,
+    "i": 0x22,
+    "p": 0x23,
+    "l": 0x25,
+    "j": 0x26,
+    "'": 0x27,
+    "k": 0x28,
+    ";": 0x29,
+    "\\": 0x2A,
+    ",": 0x2B,
+    "/": 0x2C,
+    "n": 0x2D,
+    "m": 0x2E,
+    ".": 0x2F,
+    "space": 0x31,
+    "`": 0x32,
+    "f1": 0x7A,
+    "f2": 0x78,
+    "f3": 0x63,
+    "f4": 0x76,
+    "f5": 0x60,
+    "f6": 0x61,
+    "f7": 0x62,
+    "f8": 0x64,
+    "f9": 0x65,
+    "f10": 0x6D,
+    "f11": 0x67,
+    "f12": 0x6F,
 }
 
 START_TIMEOUT_SEC = 2.0
@@ -75,6 +127,7 @@ class MacHotkeyBackend(HotkeyBackend):
         """Runs inside the event tap: must be fast. Return None to swallow the event."""
         try:
             import Quartz
+
             if event_type != Quartz.kCGEventKeyDown:
                 return event
             keycode = Quartz.CGEventGetIntegerValueField(event, Quartz.kCGKeyboardEventKeycode)
@@ -120,8 +173,10 @@ class MacHotkeyBackend(HotkeyBackend):
         )
         if not self._tap:
             self._tap = None
-            log("[Hotkey] CGEventTapCreate failed: grant Accessibility / Input Monitoring "
-                "permission (System Settings > Privacy & Security) then restart the app")
+            log(
+                "[Hotkey] CGEventTapCreate failed: grant Accessibility / Input Monitoring "
+                "permission (System Settings > Privacy & Security) then restart the app"
+            )
             self._ready.set()
             return
 
@@ -150,6 +205,7 @@ class MacHotkeyBackend(HotkeyBackend):
     def stop(self) -> None:
         try:
             import Quartz
+
             if self._tap is not None:
                 Quartz.CGEventTapEnable(self._tap, False)
             if self._run_loop is not None:

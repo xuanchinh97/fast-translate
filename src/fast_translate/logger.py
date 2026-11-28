@@ -1,4 +1,5 @@
 """Application-wide logging to ~/.fast_translate/app.log (+ console when one is attached)."""
+
 import os
 import sys
 import time

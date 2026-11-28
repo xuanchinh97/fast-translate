@@ -1,4 +1,5 @@
 """macOS autostart via a LaunchAgent: ~/Library/LaunchAgents/com.fasttranslate.app.plist (RunAtLoad)."""
+
 import plistlib
 import sys
 from pathlib import Path
@@ -57,8 +58,10 @@ class MacAutostartBackend(AutostartBackend):
 
     def enable(self) -> bool:
         if getattr(sys, "frozen", False) and is_transient_location(sys.executable):
-            log(f"[Autostart] Skipped: app runs from a temporary location ({sys.executable}); "
-                "move FastTranslate.app to /Applications first")
+            log(
+                f"[Autostart] Skipped: app runs from a temporary location ({sys.executable}); "
+                "move FastTranslate.app to /Applications first"
+            )
             return False
         try:
             self.plist_path.parent.mkdir(parents=True, exist_ok=True)

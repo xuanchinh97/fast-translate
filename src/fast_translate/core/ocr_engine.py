@@ -3,6 +3,7 @@ Offline OCR (OS-independent facade): image loading, preprocessing, multi-pass se
 line unwrapping here; recognition itself is delegated to the platform OCRBackend
 (Windows Media OCR / Apple Vision).
 """
+
 import io
 
 from PIL import Image, ImageEnhance, ImageOps
@@ -45,7 +46,7 @@ def unwrap_lines(lines: list[str]) -> str:
         return ""
 
     cleaned_blocks = []
-    punctuation_ends = ('.', '!', '?', ':', ';', '"', '”', '…')
+    punctuation_ends = (".", "!", "?", ":", ";", '"', "”", "…")
 
     for raw in lines:
         line = raw.strip()

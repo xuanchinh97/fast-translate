@@ -50,6 +50,7 @@ def _hotkey_id_from_message(eventType, message):
     if eventType != b"windows_generic_MSG":
         return None
     from ctypes import wintypes
+
     msg = wintypes.MSG.from_address(int(message))
     if msg.message == WM_HOTKEY:
         return int(msg.wParam)
@@ -104,6 +105,7 @@ class WindowsHotkeyBackend(HotkeyBackend):
 
     def start(self, bindings: dict[str, str], callback: HotkeyCallback) -> bool:
         import ctypes
+
         user32 = ctypes.windll.user32
 
         self._callback = callback
@@ -129,6 +131,7 @@ class WindowsHotkeyBackend(HotkeyBackend):
         # 2. Also register keyboard module hook as complementary engine
         try:
             import keyboard
+
             for action, hotkey in bindings.items():
                 keyboard.add_hotkey(hotkey, lambda a=action: callback(a), suppress=True)
             self._keyboard_hooked = True
@@ -141,6 +144,7 @@ class WindowsHotkeyBackend(HotkeyBackend):
 
     def stop(self) -> None:
         import ctypes
+
         app = QApplication.instance()
         if app and self._filter is not None:
             app.removeNativeEventFilter(self._filter)
@@ -155,6 +159,7 @@ class WindowsHotkeyBackend(HotkeyBackend):
         if self._keyboard_hooked:
             try:
                 import keyboard
+
                 keyboard.unhook_all_hotkeys()
             except Exception:
                 pass

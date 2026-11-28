@@ -53,7 +53,9 @@ class FastTranslateEvidenceTest(unittest.TestCase):
         """Verifies fast translation engine responds accurately with Vietnamese"""
         res = translator.translate("Artificial intelligence translates fast")
         encoded_trans = res.translated.encode("ascii", errors="replace").decode("ascii")
-        print(f"[Evidence 3] Translated '{res.original}' -> '{encoded_trans}' (lang: {res.source_lang} -> {res.target_lang})")
+        print(
+            f"[Evidence 3] Translated '{res.original}' -> '{encoded_trans}' (lang: {res.source_lang} -> {res.target_lang})"
+        )
         self.assertTrue(res.success, "Translation must succeed")
         self.assertTrue(len(res.translated) > 0, "Translation result must not be empty")
 
@@ -61,6 +63,7 @@ class FastTranslateEvidenceTest(unittest.TestCase):
     def test_04_ocr_engine(self):
         """Verifies native OCR (Windows Media OCR / Apple Vision) recognizes text from image correctly"""
         from PIL import Image, ImageDraw, ImageFont
+
         img = Image.new("RGB", (600, 120), color=(255, 255, 255))
         draw = ImageDraw.Draw(img)
         draw.text((20, 30), "FastTranslate Test", fill=(0, 0, 0), font=ImageFont.load_default(size=48))
@@ -82,25 +85,31 @@ class FastTranslateEvidenceTest(unittest.TestCase):
         from unittest.mock import patch
 
         from fast_translate.core.text_extractor import get_clipboard_text, get_selected_text, set_clipboard_text
+
         orig = get_clipboard_text()
         test_payload = "Evidence 6: Fast and accurate selection extraction"
         set_clipboard_text(test_payload)
 
         from fast_translate.platforms import get_input_backend
+
         backend = get_input_backend()
 
         # 1. When newly selected text is copied (clipboard change counter moves)
-        with patch.object(backend, "send_copy_shortcut"), \
-                patch.object(backend, "send_fallback_copy", return_value=False), \
-                patch.object(backend, "clipboard_change_count", side_effect=[100, 101, 101, 101]):
+        with (
+            patch.object(backend, "send_copy_shortcut"),
+            patch.object(backend, "send_fallback_copy", return_value=False),
+            patch.object(backend, "clipboard_change_count", side_effect=[100, 101, 101, 101]),
+        ):
             extracted = get_selected_text()
         print(f"[Evidence 6] Extracted text on selection copy: '{extracted}'")
         self.assertEqual(extracted, test_payload)
 
         # 2. When no text is selected (counter unchanged); no real keystroke is sent
-        with patch.object(backend, "send_copy_shortcut"), \
-                patch.object(backend, "send_fallback_copy", return_value=False), \
-                patch.object(backend, "clipboard_change_count", return_value=100):
+        with (
+            patch.object(backend, "send_copy_shortcut"),
+            patch.object(backend, "send_fallback_copy", return_value=False),
+            patch.object(backend, "clipboard_change_count", return_value=100),
+        ):
             empty_result = get_selected_text()
         self.assertEqual(empty_result, "", "Must return empty string when no text is selected")
         set_clipboard_text(orig)

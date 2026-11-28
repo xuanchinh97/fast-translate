@@ -1,4 +1,5 @@
 """Packaging checks: the --smoke-test self check and the PyInstaller spec."""
+
 import ast
 import json
 import os
@@ -12,6 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 class TestSmokeTest(unittest.TestCase):
     def test_smoke_test_passes_and_writes_report(self):
         from fast_translate.selftest import run_smoke_test
+
         with tempfile.TemporaryDirectory() as tmp:
             report_path = Path(tmp) / "report.json"
             os.environ["FASTTRANSLATE_SMOKE_REPORT"] = str(report_path)
@@ -40,6 +42,7 @@ class TestPyInstallerSpec(unittest.TestCase):
 
     def test_bundle_id_matches_launch_agent_label(self):
         from fast_translate.platforms.macos.autostart import LAUNCH_AGENT_LABEL
+
         self.assertIn(f'BUNDLE_ID = "{LAUNCH_AGENT_LABEL}"', self.spec)
 
     def test_platform_backends_are_bundled(self):
@@ -47,6 +50,7 @@ class TestPyInstallerSpec(unittest.TestCase):
 
     def test_entitlements_file_exists(self):
         import plistlib
+
         with open(PROJECT_ROOT / "packaging" / "macos" / "entitlements.plist", "rb") as f:
             ent = plistlib.load(f)
         self.assertTrue(ent["com.apple.security.cs.disable-library-validation"])

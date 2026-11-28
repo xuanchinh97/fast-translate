@@ -41,6 +41,7 @@ def modifiers_from_qt(mods, is_macos: bool = IS_MACOS) -> list:
 
 class HotkeyEdit(QLineEdit):
     """Ô nhập liệu hỗ trợ bấm tổ hợp phím trực quan"""
+
     hotkey_changed = Signal(str)
 
     def __init__(self, current_hotkey: str = "", parent=None):
@@ -63,7 +64,8 @@ class HotkeyEdit(QLineEdit):
         self.setText(self._format_display(self._current_hotkey))
 
     def _apply_normal_style(self):
-        self.setStyleSheet("""
+        self.setStyleSheet(
+            """
             QLineEdit {
                 background-color: #24242e;
                 border: 1px solid #3d3d4e;
@@ -79,10 +81,12 @@ class HotkeyEdit(QLineEdit):
                 border-color: #4f4f65;
                 background-color: #292934;
             }
-        """.replace("{FONT}", get_desktop().font_stack))
+        """.replace("{FONT}", get_desktop().font_stack)
+        )
 
     def _apply_recording_style(self):
-        self.setStyleSheet("""
+        self.setStyleSheet(
+            """
             QLineEdit {
                 background-color: #2c2238;
                 border: 2px solid #a855f7;
@@ -93,7 +97,8 @@ class HotkeyEdit(QLineEdit):
                 font-size: 12px;
                 padding: 5px 10px;
             }
-        """.replace("{FONT}", get_desktop().font_stack))
+        """.replace("{FONT}", get_desktop().font_stack)
+        )
 
     def mousePressEvent(self, event):
         self._start_recording()
@@ -156,6 +161,7 @@ class HotkeyEdit(QLineEdit):
 
 class SettingsDialog(QDialog):
     """Cửa sổ cài đặt FastTranslate"""
+
     settings_saved = Signal()
 
     def __init__(self, parent=None):
@@ -163,7 +169,9 @@ class SettingsDialog(QDialog):
         self.setWindowTitle("Cài đặt FastTranslate")
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.WindowCloseButtonHint)
         self.resize(440, 480)
-        self.setStyleSheet(DARK_THEME + """
+        self.setStyleSheet(
+            DARK_THEME
+            + """
             QDialog {
                 background-color: #1a1a20;
             }
@@ -215,7 +223,8 @@ class SettingsDialog(QDialog):
                 background-color: #2563eb;
                 border-color: #3b82f6;
             }
-        """)
+        """
+        )
 
         self.init_ui()
 

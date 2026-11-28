@@ -1,4 +1,5 @@
 """Apple Vision text recognition (VNRecognizeTextRequest): offline, uses the Neural Engine on Apple Silicon."""
+
 import io
 
 from PIL import Image
@@ -7,8 +8,20 @@ from fast_translate.platforms.base import OCRBackend
 
 
 class MacOCRBackend(OCRBackend):
-    PREFERRED_LANGS = ["en-US", "vi-VN", "fr-FR", "de-DE", "es-ES", "it-IT", "pt-BR",
-                       "zh-Hans", "zh-Hant", "ja-JP", "ko-KR", "ru-RU"]
+    PREFERRED_LANGS = [
+        "en-US",
+        "vi-VN",
+        "fr-FR",
+        "de-DE",
+        "es-ES",
+        "it-IT",
+        "pt-BR",
+        "zh-Hans",
+        "zh-Hant",
+        "ja-JP",
+        "ko-KR",
+        "ru-RU",
+    ]
     # Vision only accepts a few script families together in one request
     CJK_PREFIXES = ("zh", "ja", "ko")
 
@@ -25,6 +38,7 @@ class MacOCRBackend(OCRBackend):
     def _discover_languages(self) -> list[str]:
         try:
             import Vision
+
             request = Vision.VNRecognizeTextRequest.alloc().init()
             request.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelAccurate)
             result = request.supportedRecognitionLanguagesAndReturnError_(None)

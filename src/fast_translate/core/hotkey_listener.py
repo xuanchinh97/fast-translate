@@ -6,6 +6,7 @@ Delegates registration to the platform HotkeyBackend, then:
   * debounces duplicate triggers (e.g. Windows' two engines firing together),
   * exposes `text_hotkey_triggered` / `ocr_hotkey_triggered` Qt signals.
 """
+
 import time
 
 from PySide6.QtCore import QObject, Qt, Signal

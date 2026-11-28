@@ -1,4 +1,5 @@
 """Windows audio: mp3 playback through MCI (winmm), offline voice through SAPI (PowerShell)."""
+
 import itertools
 import subprocess
 import time
@@ -11,12 +12,14 @@ _alias_counter = itertools.count()
 
 def _winmm():
     import ctypes
+
     return ctypes.windll.winmm
 
 
 def get_short_path(path: Path) -> str:
     """Windows 8.3 short path avoids MCI issues with spaces/dots/unicode"""
     import ctypes
+
     path_str = str(Path(path).resolve())
     buf = ctypes.create_unicode_buffer(500)
     if ctypes.windll.kernel32.GetShortPathNameW(path_str, buf, 500) > 0:
@@ -27,6 +30,7 @@ def get_short_path(path: Path) -> str:
 class WindowsAudioBackend(AudioBackend):
     def play_file(self, path, should_continue) -> bool:
         import ctypes
+
         winmm = _winmm()
         alias = f"ft_tts_{next(_alias_counter)}"
         winmm.mciSendStringW(f"close {alias}", None, 0, None)

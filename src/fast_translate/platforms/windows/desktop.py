@@ -1,4 +1,5 @@
 """Windows desktop integration: Segoe UI font, .ico tray icon, multi-monitor snipping."""
+
 from fast_translate.platforms.base import DesktopBackend
 
 
@@ -16,6 +17,7 @@ class WindowsDesktopBackend(DesktopBackend):
         foreground thread's input queue for the duration of the call.
         """
         import ctypes
+
         user32 = ctypes.windll.user32
         kernel32 = ctypes.windll.kernel32
         hwnd = int(widget.winId())

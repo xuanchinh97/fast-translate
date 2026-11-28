@@ -54,12 +54,7 @@ class TestPopupEditable(unittest.TestCase):
         self.popup.source_edit.submit_requested.connect(lambda: triggered.append(True))
 
         # Giả lập sự kiện gõ Ctrl+Enter
-        event = QKeyEvent(
-            QKeyEvent.Type.KeyPress,
-            Qt.Key.Key_Return,
-            Qt.KeyboardModifier.ControlModifier,
-            "\r"
-        )
+        event = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier, "\r")
         self.popup.source_edit.keyPressEvent(event)
         self.assertTrue(len(triggered) == 1, "Ctrl+Enter must emit submit_requested signal")
 
@@ -68,12 +63,7 @@ class TestPopupEditable(unittest.TestCase):
         triggered = []
         self.popup.source_edit.escape_requested.connect(lambda: triggered.append(True))
 
-        event = QKeyEvent(
-            QKeyEvent.Type.KeyPress,
-            Qt.Key.Key_Escape,
-            Qt.KeyboardModifier.NoModifier,
-            ""
-        )
+        event = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier, "")
         self.popup.source_edit.keyPressEvent(event)
         self.assertTrue(len(triggered) == 1, "Esc must emit escape_requested signal")
 
@@ -85,12 +75,7 @@ class TestPopupEditable(unittest.TestCase):
 
         # Giả lập kết quả lỗi dịch
         error_res = TranslationResult(
-            original="test",
-            translated="",
-            source_lang="EN",
-            target_lang="VI",
-            success=False,
-            error_message="Lỗi mạng"
+            original="test", translated="", source_lang="EN", target_lang="VI", success=False, error_message="Lỗi mạng"
         )
         self.popup.source_edit.setPlainText("test")
         self.popup._on_translation_finished(error_res)
@@ -99,11 +84,7 @@ class TestPopupEditable(unittest.TestCase):
 
         # Giả lập kết quả thành công
         success_res = TranslationResult(
-            original="test",
-            translated="thử nghiệm",
-            source_lang="EN",
-            target_lang="VI",
-            success=True
+            original="test", translated="thử nghiệm", source_lang="EN", target_lang="VI", success=True
         )
         self.popup._on_translation_finished(success_res)
         self.assertTrue(self.popup.retranslate_btn.isHidden(), "Retry button must be hidden on success")
@@ -147,6 +128,7 @@ class TestPopupEditable(unittest.TestCase):
     def test_paste_triggers_instant_translation(self):
         """Kiểm tra sự kiện paste kích hoạt dịch ngay không bị kẹt debounce hay chờ tác động"""
         from PySide6.QtCore import QMimeData
+
         mime = QMimeData()
         mime.setText("Hello world from paste")
         self.popup.source_edit.insertFromMimeData(mime)

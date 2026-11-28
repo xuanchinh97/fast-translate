@@ -1,4 +1,5 @@
 """Pure platform logic (parsers, plist, formatting): runnable on Windows, macOS and Linux."""
+
 import sys
 import unittest
 from pathlib import Path
@@ -35,8 +36,9 @@ class TestMacHotkeyParsing(unittest.TestCase):
         self.assertEqual(mac_hotkey.parse_hotkey("alt+d"), (mac_hotkey.FLAG_ALTERNATE, 0x02))
 
     def test_option_shift_d(self):
-        self.assertEqual(mac_hotkey.parse_hotkey("alt+shift+d"),
-                         (mac_hotkey.FLAG_ALTERNATE | mac_hotkey.FLAG_SHIFT, 0x02))
+        self.assertEqual(
+            mac_hotkey.parse_hotkey("alt+shift+d"), (mac_hotkey.FLAG_ALTERNATE | mac_hotkey.FLAG_SHIFT, 0x02)
+        )
 
     def test_cmd_aliases(self):
         expected = (mac_hotkey.FLAG_COMMAND | mac_hotkey.FLAG_CONTROL, 0x11)
@@ -52,11 +54,11 @@ class TestMacHotkeyParsing(unittest.TestCase):
         text_hk = mac_hotkey.parse_hotkey("alt+d")
         ocr_hk = mac_hotkey.parse_hotkey("alt+shift+d")
         self.assertTrue(match(alt, 0x02, text_hk))
-        self.assertTrue(match(alt | CAPS_LOCK_FLAG, 0x02, text_hk))   # caps lock ignored
-        self.assertFalse(match(alt | shift, 0x02, text_hk))           # extra Shift = OCR hotkey
+        self.assertTrue(match(alt | CAPS_LOCK_FLAG, 0x02, text_hk))  # caps lock ignored
+        self.assertFalse(match(alt | shift, 0x02, text_hk))  # extra Shift = OCR hotkey
         self.assertTrue(match(alt | shift, 0x02, ocr_hk))
-        self.assertFalse(match(alt, 0x03, text_hk))                   # different key
-        self.assertFalse(match(0, -1, (0, -1)))                       # unknown never matches
+        self.assertFalse(match(alt, 0x03, text_hk))  # different key
+        self.assertFalse(match(0, -1, (0, -1)))  # unknown never matches
 
 
 class TestMacHotkeyBackendIntercept(unittest.TestCase):
@@ -72,6 +74,7 @@ class TestMacHotkeyBackendIntercept(unittest.TestCase):
 
 class _FakeQuartz:
     """Minimal stand-in for PyObjC's Quartz module to drive MacHotkeyBackend on any OS."""
+
     kCGSessionEventTap = kCGHeadInsertEventTap = kCGEventTapOptionDefault = 0
     kCGEventKeyDown = 10
     kCGEventTapDisabledByTimeout = 0xFFFFFFFE
@@ -80,17 +83,33 @@ class _FakeQuartz:
 
     def __init__(self, tap_result):
         import threading
+
         self.tap_result = tap_result
         self._stopped = threading.Event()
 
-    def CGEventMaskBit(self, x): return 1 << x
-    def CGEventTapCreate(self, *args): return self.tap_result
-    def CFMachPortCreateRunLoopSource(self, *args): return object()
-    def CFRunLoopGetCurrent(self): return "loop"
-    def CFRunLoopAddSource(self, *args): pass
-    def CGEventTapEnable(self, *args): pass
-    def CFRunLoopRun(self): self._stopped.wait(5)
-    def CFRunLoopStop(self, loop): self._stopped.set()
+    def CGEventMaskBit(self, x):
+        return 1 << x
+
+    def CGEventTapCreate(self, *args):
+        return self.tap_result
+
+    def CFMachPortCreateRunLoopSource(self, *args):
+        return object()
+
+    def CFRunLoopGetCurrent(self):
+        return "loop"
+
+    def CFRunLoopAddSource(self, *args):
+        pass
+
+    def CGEventTapEnable(self, *args):
+        pass
+
+    def CFRunLoopRun(self):
+        self._stopped.wait(5)
+
+    def CFRunLoopStop(self, loop):
+        self._stopped.set()
 
 
 class TestMacHotkeyBackendStartResult(unittest.TestCase):
@@ -139,17 +158,22 @@ class TestLaunchAgent(unittest.TestCase):
 
     def test_windows_startup_command_runs_the_package(self):
         from fast_translate.platforms.windows.autostart import get_startup_command
+
         cmd = get_startup_command()
         self.assertTrue(cmd.endswith(" -m fast_translate"), cmd)
 
     def test_transient_locations_are_rejected(self):
         self.assertTrue(is_transient_location("/Volumes/FastTranslate/FastTranslate.app/Contents/MacOS/FastTranslate"))
-        self.assertTrue(is_transient_location(
-            "/private/var/folders/ab/AppTranslocation/1234/d/FastTranslate.app/Contents/MacOS/FastTranslate"))
+        self.assertTrue(
+            is_transient_location(
+                "/private/var/folders/ab/AppTranslocation/1234/d/FastTranslate.app/Contents/MacOS/FastTranslate"
+            )
+        )
         self.assertFalse(is_transient_location("/Applications/FastTranslate.app/Contents/MacOS/FastTranslate"))
 
     def test_enable_disable_roundtrip(self):
         import tempfile
+
         with tempfile.TemporaryDirectory() as tmp:
             backend = MacAutostartBackend(Path(tmp) / "LaunchAgents" / "test.plist")
             self.assertFalse(backend.is_enabled())

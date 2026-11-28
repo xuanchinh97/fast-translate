@@ -7,6 +7,7 @@ Backend contract tests.
 2. Core facades work with any backend (fake backends injected).
 3. Smoke tests against the real backend of the OS the tests run on (CI matrix).
 """
+
 import inspect
 import sys
 import unittest
@@ -42,11 +43,12 @@ class TestBackendContract(unittest.TestCase):
                     cls = getattr(module, export, None)
                     self.assertIsNotNone(cls, f"{platform_name} must export {export}")
                     interface = getattr(base, interface_name)
-                    self.assertTrue(issubclass(cls, interface),
-                                    f"{cls.__name__} must subclass {interface_name}")
-                    self.assertFalse(inspect.isabstract(cls),
-                                     f"{cls.__name__} leaves abstract methods unimplemented: "
-                                     f"{getattr(cls, '__abstractmethods__', set())}")
+                    self.assertTrue(issubclass(cls, interface), f"{cls.__name__} must subclass {interface_name}")
+                    self.assertFalse(
+                        inspect.isabstract(cls),
+                        f"{cls.__name__} leaves abstract methods unimplemented: "
+                        f"{getattr(cls, '__abstractmethods__', set())}",
+                    )
 
     def test_constructors_do_not_touch_os_apis(self):
         """Instantiating any backend on any OS must not raise (OS calls are lazy)"""
@@ -106,6 +108,7 @@ class TestHotkeyListenerFacade(unittest.TestCase):
 
     def test_callback_from_background_thread_is_delivered_on_main_thread(self):
         import threading
+
         fake = FakeHotkeyBackend()
         listener = HotkeyListener(backend=fake)
         threads = []
@@ -135,10 +138,12 @@ class BrokenOCRBackend(FakeOCRBackend):
 class TestOCRFacade(unittest.TestCase):
     def test_unwraps_backend_lines(self):
         from PIL import Image
+
         self.assertEqual(OCREngine(FakeOCRBackend()).recognize(Image.new("RGB", (10, 10))), "Hello world.\nBye")
 
     def test_backend_errors_return_empty_text(self):
         from PIL import Image
+
         self.assertEqual(OCREngine(BrokenOCRBackend()).recognize(Image.new("RGB", (10, 10))), "")
 
 
@@ -184,6 +189,7 @@ class TestRealPlatformSmoke(unittest.TestCase):
     def test_window_hooks_are_safe_on_any_qt_platform(self):
         """Regression: macOS hooks used to dereference offscreen fake winIds (segfault)"""
         from PySide6.QtWidgets import QWidget
+
         desktop = get_desktop()
         widget = QWidget()
         widget.show()
@@ -200,6 +206,7 @@ class TestRealPlatformSmoke(unittest.TestCase):
         import objc  # noqa: F401
         import Quartz
         import Vision
+
         self.assertTrue(hasattr(Quartz, "CGEventTapCreate"))
         self.assertTrue(hasattr(Vision, "VNRecognizeTextRequest"))
 
@@ -212,6 +219,7 @@ class TestRealPlatformSmoke(unittest.TestCase):
         import ctypes
 
         import keyboard  # noqa: F401
+
         self.assertTrue(hasattr(ctypes, "windll"))
 
 

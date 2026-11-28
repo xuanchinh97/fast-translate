@@ -13,11 +13,7 @@ class SnippingWidget(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowFlags(
-            Qt.WindowType.FramelessWindowHint |
-            Qt.WindowType.WindowStaysOnTopHint |
-            Qt.WindowType.Tool
-        )
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setCursor(Qt.CursorShape.CrossCursor)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
 
@@ -56,8 +52,7 @@ class SnippingWidget(QWidget):
         ph = self._background_pixmap.height()
         sx = pw / max(1, self.width())
         sy = ph / max(1, self.height())
-        return QRect(round(rect.x() * sx), round(rect.y() * sy),
-                     round(rect.width() * sx), round(rect.height() * sy))
+        return QRect(round(rect.x() * sx), round(rect.y() * sy), round(rect.width() * sx), round(rect.height() * sy))
 
     def get_selection_rect(self) -> QRect:
         if not self._start_pos or not self._current_pos:
@@ -131,8 +126,7 @@ class SnippingWidget(QWidget):
                 width = qimage.width()
                 height = qimage.height()
                 raw_bytes = bytes(qimage.constBits())
-                pil_img = Image.frombuffer("RGBA", (width, height), raw_bytes, "raw", "RGBA",
-                                           qimage.bytesPerLine(), 1)
+                pil_img = Image.frombuffer("RGBA", (width, height), raw_bytes, "raw", "RGBA", qimage.bytesPerLine(), 1)
 
                 # Global position for popup placement (bottom-left or bottom-right of snip)
                 global_target_pos = self.mapToGlobal(QPoint(rect.x(), rect.bottom()))

@@ -10,6 +10,7 @@ without showing the tray / registering hotkeys / touching autostart, and exits
 The JSON report is written to $FASTTRANSLATE_SMOKE_REPORT when set (needed for the
 windowed Windows .exe, which has no stdout), otherwise printed to stdout.
 """
+
 import json
 import os
 import sys
@@ -27,48 +28,67 @@ def run_smoke_test() -> int:
             report["checks"][name] = {"ok": True, "result": result}
         except Exception as e:
             ok = False
-            report["checks"][name] = {"ok": False, "error": f"{type(e).__name__}: {e}",
-                                      "traceback": traceback.format_exc()}
+            report["checks"][name] = {
+                "ok": False,
+                "error": f"{type(e).__name__}: {e}",
+                "traceback": traceback.format_exc(),
+            }
 
     from fast_translate import __version__
+
     report["version"] = __version__
 
     from PySide6.QtWidgets import QApplication
+
     app = QApplication.instance() or QApplication(sys.argv[:1])
     report["qt_platform"] = QApplication.platformName()
 
     from fast_translate import platforms
 
-    check("backends", lambda: {
-        export: type(getattr(platforms.load_platform_module(), export)()).__name__
-        for export in platforms.BACKEND_EXPORTS
-    })
-    check("desktop", lambda: {
-        "name": platforms.get_desktop().name,
-        "font": platforms.get_desktop().font_family,
-        "missing_permissions": platforms.get_desktop().missing_permissions(),
-    })
+    check(
+        "backends",
+        lambda: {
+            export: type(getattr(platforms.load_platform_module(), export)()).__name__
+            for export in platforms.BACKEND_EXPORTS
+        },
+    )
+    check(
+        "desktop",
+        lambda: {
+            "name": platforms.get_desktop().name,
+            "font": platforms.get_desktop().font_family,
+            "missing_permissions": platforms.get_desktop().missing_permissions(),
+        },
+    )
     check("ocr_languages", lambda: platforms.get_ocr_backend().supported_langs)
     check("autostart_query", lambda: platforms.get_autostart_backend().is_enabled())
 
     def _tls():
         # Offline check: HTTPS (translation, online TTS, update check) needs trusted CAs
         from fast_translate.core import net
+
         count = net.ca_certificate_count()
         if count == 0:
             raise RuntimeError("no CA certificates loaded: HTTPS requests would fail")
         return {"ca_certificates": count}
+
     check("tls_ca_bundle", _tls)
 
     if platforms.IS_MACOS:
+
         def _pyobjc():
             import objc  # noqa: F401
+
             return objc.__version__
+
         check("pyobjc", _pyobjc)
     if platforms.IS_WINDOWS:
+
         def _win():
             import winreg  # noqa: F401
+
             return True
+
         check("windows_modules", _win)
 
     def _ui():
@@ -76,10 +96,12 @@ def run_smoke_test() -> int:
         from fast_translate.ui.popup_window import PopupWindow
         from fast_translate.ui.snipping_widget import SnippingWidget
         from fast_translate.ui.tray_icon import TrayIcon, get_application_icon
+
         for widget_class in (PopupWindow, SnippingWidget, TrayIcon, HotkeyListener):
             widget_class()
         icon = get_application_icon()
         return {"icon_sizes": [s.width() for s in icon.availableSizes()]}
+
     check("ui", _ui)
 
     report["ok"] = ok

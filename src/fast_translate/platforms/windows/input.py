@@ -7,21 +7,22 @@ WM_COPY to the focused control is the second-chance copy. The clipboard is read/
 as CF_UNICODETEXT and changes are detected with GetClipboardSequenceNumber, so the user's
 clipboard is never wiped.
 """
+
 import time
 from functools import cache
 from types import SimpleNamespace
 
 from fast_translate.platforms.base import InputBackend
 
-VK_MENU = 0x12       # ALT key
-VK_LMENU = 0xA4      # Left ALT
-VK_RMENU = 0xA5      # Right ALT
-VK_CONTROL = 0x11    # CTRL key
-VK_LCONTROL = 0xA2   # Left CTRL
-VK_SHIFT = 0x10      # SHIFT key
-VK_LSHIFT = 0xA0     # Left SHIFT
-VK_RSHIFT = 0xA1     # Right SHIFT
-VK_C = 0x43          # 'C' key
+VK_MENU = 0x12  # ALT key
+VK_LMENU = 0xA4  # Left ALT
+VK_RMENU = 0xA5  # Right ALT
+VK_CONTROL = 0x11  # CTRL key
+VK_LCONTROL = 0xA2  # Left CTRL
+VK_SHIFT = 0x10  # SHIFT key
+VK_LSHIFT = 0xA0  # Left SHIFT
+VK_RSHIFT = 0xA1  # Right SHIFT
+VK_C = 0x43  # 'C' key
 
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
@@ -62,15 +63,26 @@ def win32():
     user32.GetClipboardSequenceNumber.restype = wintypes.DWORD
 
     class KEYBDINPUT(ctypes.Structure):
-        _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
-                    ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+        _fields_ = [
+            ("wVk", wintypes.WORD),
+            ("wScan", wintypes.WORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ctypes.c_size_t),
+        ]
 
     class HARDWAREINPUT(ctypes.Structure):
         _fields_ = [("uMsg", wintypes.DWORD), ("wParamL", wintypes.WORD), ("wParamH", wintypes.WORD)]
 
     class MOUSEINPUT(ctypes.Structure):
-        _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
-                    ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+        _fields_ = [
+            ("dx", wintypes.LONG),
+            ("dy", wintypes.LONG),
+            ("mouseData", wintypes.DWORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ctypes.c_size_t),
+        ]
 
     class _INPUT_UNION(ctypes.Union):
         _fields_ = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT), ("hi", HARDWAREINPUT)]
@@ -79,16 +91,22 @@ def win32():
         _fields_ = [("type", wintypes.DWORD), ("union", _INPUT_UNION)]
 
     class GUITHREADINFO(ctypes.Structure):
-        _fields_ = [("cbSize", wintypes.DWORD), ("flags", wintypes.DWORD), ("hwndActive", wintypes.HWND),
-                    ("hwndFocus", wintypes.HWND), ("hwndCapture", wintypes.HWND),
-                    ("hwndMenuOwner", wintypes.HWND), ("hwndMoveSize", wintypes.HWND),
-                    ("hwndCaret", wintypes.HWND), ("rcCaret", wintypes.RECT)]
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("flags", wintypes.DWORD),
+            ("hwndActive", wintypes.HWND),
+            ("hwndFocus", wintypes.HWND),
+            ("hwndCapture", wintypes.HWND),
+            ("hwndMenuOwner", wintypes.HWND),
+            ("hwndMoveSize", wintypes.HWND),
+            ("hwndCaret", wintypes.HWND),
+            ("rcCaret", wintypes.RECT),
+        ]
 
     user32.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
     user32.SendInput.restype = wintypes.UINT
 
-    return SimpleNamespace(ctypes=ctypes, user32=user32, kernel32=kernel32,
-                           INPUT=INPUT, GUITHREADINFO=GUITHREADINFO)
+    return SimpleNamespace(ctypes=ctypes, user32=user32, kernel32=kernel32, INPUT=INPUT, GUITHREADINFO=GUITHREADINFO)
 
 
 def make_key(vk: int, scan: int = 0, flags: int = 0):
@@ -133,13 +151,15 @@ class WindowsInputBackend(InputBackend):
         user32.keybd_event(VK_LCONTROL, 0x1D, KEYEVENTF_KEYUP, 0)
         user32.keybd_event(VK_CONTROL, 0x1D, KEYEVENTF_KEYUP, 0)
         try:
-            _send_inputs([
-                make_key(VK_LMENU, 0x38, KEYEVENTF_KEYUP),
-                make_key(VK_RMENU, 0x38, KEYEVENTF_KEYUP | KEYEVENTF_EXTENDEDKEY),
-                make_key(VK_MENU, 0x38, KEYEVENTF_KEYUP),
-                make_key(VK_LSHIFT, 0x2A, KEYEVENTF_KEYUP),
-                make_key(VK_SHIFT, 0x2A, KEYEVENTF_KEYUP),
-            ])
+            _send_inputs(
+                [
+                    make_key(VK_LMENU, 0x38, KEYEVENTF_KEYUP),
+                    make_key(VK_RMENU, 0x38, KEYEVENTF_KEYUP | KEYEVENTF_EXTENDEDKEY),
+                    make_key(VK_MENU, 0x38, KEYEVENTF_KEYUP),
+                    make_key(VK_LSHIFT, 0x2A, KEYEVENTF_KEYUP),
+                    make_key(VK_SHIFT, 0x2A, KEYEVENTF_KEYUP),
+                ]
+            )
         except Exception:
             pass
 
@@ -150,12 +170,14 @@ class WindowsInputBackend(InputBackend):
         self.release_modifiers()
         time.sleep(0.015)
         try:
-            sent = _send_inputs([
-                make_key(VK_CONTROL, 0x1D, 0),
-                make_key(VK_C, 0x2E, 0),
-                make_key(VK_C, 0x2E, KEYEVENTF_KEYUP),
-                make_key(VK_CONTROL, 0x1D, KEYEVENTF_KEYUP),
-            ])
+            sent = _send_inputs(
+                [
+                    make_key(VK_CONTROL, 0x1D, 0),
+                    make_key(VK_C, 0x2E, 0),
+                    make_key(VK_C, 0x2E, KEYEVENTF_KEYUP),
+                    make_key(VK_CONTROL, 0x1D, KEYEVENTF_KEYUP),
+                ]
+            )
         except Exception:
             sent = False
         if not sent:

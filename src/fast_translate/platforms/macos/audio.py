@@ -1,4 +1,5 @@
 """macOS audio: mp3 playback with the built-in `afplay`, offline voice with `say`."""
+
 import subprocess
 import threading
 import time

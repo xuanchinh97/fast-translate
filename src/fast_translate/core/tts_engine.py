@@ -97,10 +97,7 @@ class TTSTask(QRunnable):
             encoded_q = urllib.parse.quote(chunk_text)
             url = f"https://translate.google.com/translate_tts?ie=UTF-8&tl={self.lang}&client=tw-ob&q={encoded_q}"
             req = urllib.request.Request(
-                url,
-                headers={
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-                }
+                url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
             )
             with net.urlopen(req, timeout=5.0) as resp:
                 audio_data = resp.read()

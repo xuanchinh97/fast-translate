@@ -7,6 +7,7 @@ CERTIFICATE_VERIFY_FAILED on users' Macs. We therefore verify against certifi's
 bundled CA file, unless the user points SSL_CERT_FILE / SSL_CERT_DIR somewhere
 (e.g. a corporate proxy CA), in which case OpenSSL's defaults are honoured.
 """
+
 import os
 import ssl
 import urllib.request
@@ -19,6 +20,7 @@ def ssl_context() -> ssl.SSLContext:
         return ssl.create_default_context()
     try:
         import certifi
+
         return ssl.create_default_context(cafile=certifi.where())
     except Exception:
         return ssl.create_default_context()

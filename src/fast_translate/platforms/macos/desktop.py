@@ -5,8 +5,18 @@ window levels above full-screen apps, per-display snipping, permission checks.
 
 from fast_translate.platforms.base import DesktopBackend
 
-MODIFIER_SYMBOLS = {"ctrl": "⌃", "control": "⌃", "alt": "⌥", "option": "⌥", "opt": "⌥",
-                    "shift": "⇧", "cmd": "⌘", "command": "⌘", "win": "⌘", "meta": "⌘"}
+MODIFIER_SYMBOLS = {
+    "ctrl": "⌃",
+    "control": "⌃",
+    "alt": "⌥",
+    "option": "⌥",
+    "opt": "⌥",
+    "shift": "⇧",
+    "cmd": "⌘",
+    "command": "⌘",
+    "win": "⌘",
+    "meta": "⌘",
+}
 MODIFIER_ORDER = ["⌃", "⌥", "⇧", "⌘"]  # Apple HIG order
 
 
@@ -18,9 +28,11 @@ def _ns_window_for(widget):
     """
     try:
         from PySide6.QtGui import QGuiApplication
+
         if QGuiApplication.platformName() != "cocoa":
             return None
         import objc
+
         ns_view = objc.objc_object(c_void_p=int(widget.winId()))
         return ns_view.window()
     except Exception:
@@ -38,6 +50,7 @@ class MacDesktopBackend(DesktopBackend):
         """Hide the Dock icon: run as a menu-bar app (like LSUIElement apps)"""
         try:
             from AppKit import NSApplication, NSApplicationActivationPolicyAccessory
+
             NSApplication.sharedApplication().setActivationPolicy_(NSApplicationActivationPolicyAccessory)
         except Exception:
             pass
@@ -46,6 +59,7 @@ class MacDesktopBackend(DesktopBackend):
         """Accessory apps don't get focus automatically: steal it so popups receive keys (Esc...)"""
         try:
             from AppKit import NSApplication
+
             NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
         except Exception:
             pass
@@ -56,9 +70,10 @@ class MacDesktopBackend(DesktopBackend):
             return
         try:
             import AppKit
+
             ns_window.setCollectionBehavior_(
-                AppKit.NSWindowCollectionBehaviorCanJoinAllSpaces |
-                AppKit.NSWindowCollectionBehaviorFullScreenAuxiliary)
+                AppKit.NSWindowCollectionBehaviorCanJoinAllSpaces | AppKit.NSWindowCollectionBehaviorFullScreenAuxiliary
+            )
             ns_window.setLevel_(getattr(AppKit, level_name))
             ns_window.setHidesOnDeactivate_(False)
         except Exception:
@@ -78,6 +93,7 @@ class MacDesktopBackend(DesktopBackend):
         so snip the display under the mouse cursor. Requires Screen Recording permission.
         """
         from PySide6.QtGui import QCursor, QGuiApplication
+
         screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         if screen is None:
             return None, None
@@ -87,8 +103,10 @@ class MacDesktopBackend(DesktopBackend):
         missing = []
         try:
             import ctypes
+
             lib = ctypes.cdll.LoadLibrary(
-                "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+                "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
+            )
             lib.AXIsProcessTrusted.restype = ctypes.c_bool
             if not lib.AXIsProcessTrusted():
                 missing.append("Accessibility")
@@ -96,6 +114,7 @@ class MacDesktopBackend(DesktopBackend):
             pass
         try:
             import Quartz
+
             if hasattr(Quartz, "CGPreflightScreenCaptureAccess") and not Quartz.CGPreflightScreenCaptureAccess():
                 missing.append("Screen Recording")
         except Exception:

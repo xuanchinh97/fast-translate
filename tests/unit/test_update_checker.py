@@ -87,6 +87,7 @@ class TestUpdateCheckerSignals(unittest.TestCase):
     def test_network_error_reported_only_for_manual_check(self):
         def boom():
             raise OSError("offline")
+
         self.assertEqual(self._run(UpdateChecker(fetch=boom), timeout=0.5), {})
         self.assertIn("offline", self._run(UpdateChecker(fetch=boom), manual=True).get("failed", ""))
 

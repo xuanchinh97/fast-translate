@@ -3,6 +3,7 @@ macOS keyboard simulation (Cmd+C) via Quartz CGEventPost and NSPasteboard clipbo
 Posting key events requires the Accessibility permission. Clipboard changes are detected
 with NSPasteboard.changeCount, so the user's clipboard is never wiped.
 """
+
 import time
 
 from fast_translate.platforms.base import InputBackend
@@ -15,6 +16,7 @@ FLAG_COMMAND = 0x00100000
 
 def _pasteboard():
     from AppKit import NSPasteboard
+
     return NSPasteboard.generalPasteboard()
 
 
@@ -22,6 +24,7 @@ class MacInputBackend(InputBackend):
     def wait_for_modifiers_released(self, timeout_sec: float = 0.5):
         """Wait until physical Option and Shift keys are released by the user"""
         import Quartz
+
         end_time = time.time() + timeout_sec
         while time.time() < end_time:
             flags = Quartz.CGEventSourceFlagsState(Quartz.kCGEventSourceStateHIDSystemState)
@@ -32,6 +35,7 @@ class MacInputBackend(InputBackend):
     def send_copy_shortcut(self) -> None:
         """Explicit Cmd flag so a still-held Option/Shift doesn't leak into the shortcut"""
         import Quartz
+
         self.wait_for_modifiers_released()
         time.sleep(0.02)
         source = Quartz.CGEventSourceCreate(Quartz.kCGEventSourceStateHIDSystemState)
@@ -52,6 +56,7 @@ class MacInputBackend(InputBackend):
     def get_clipboard_text(self) -> str:
         try:
             from AppKit import NSPasteboardTypeString
+
             return str(_pasteboard().stringForType_(NSPasteboardTypeString) or "")
         except Exception:
             return super().get_clipboard_text()
@@ -61,6 +66,7 @@ class MacInputBackend(InputBackend):
             return False
         try:
             from AppKit import NSPasteboardTypeString
+
             pb = _pasteboard()
             pb.clearContents()
             return bool(pb.setString_forType_(text, NSPasteboardTypeString))

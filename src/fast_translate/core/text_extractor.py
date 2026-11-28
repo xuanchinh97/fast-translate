@@ -10,6 +10,7 @@ Multi-tier extraction through the platform InputBackend:
 6. Restore the previous clipboard afterwards if configured.
 On platforms that cannot report a change counter, a change of clipboard text is used instead.
 """
+
 import threading
 import time
 
@@ -67,6 +68,7 @@ def get_selected_text(input_backend=None) -> str:
     except Exception as e:
         try:
             from fast_translate.logger import log
+
             log(f"[TextExtractor] Failed to simulate copy shortcut: {e}")
         except Exception:
             pass

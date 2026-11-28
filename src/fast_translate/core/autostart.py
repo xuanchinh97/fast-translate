@@ -1,4 +1,5 @@
 """Start FastTranslate at login (OS-independent facade over the AutostartBackend)."""
+
 from fast_translate.platforms import get_autostart_backend
 
 

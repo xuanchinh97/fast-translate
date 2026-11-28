@@ -11,6 +11,7 @@ Rules for backend modules:
     module can be imported (and contract-tested) on any OS.
   * Constructors must not touch OS APIs.
 """
+
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
@@ -61,6 +62,7 @@ class InputBackend(ABC):
     def get_clipboard_text(self) -> str:
         try:
             import pyperclip
+
             return pyperclip.paste() or ""
         except Exception:
             clipboard = _qt_clipboard_on_gui_thread()
@@ -71,6 +73,7 @@ class InputBackend(ABC):
             return False
         try:
             import pyperclip
+
             pyperclip.copy(text)
             return True
         except Exception:
@@ -87,6 +90,7 @@ def _qt_clipboard_on_gui_thread():
     try:
         from PySide6.QtCore import QThread
         from PySide6.QtGui import QGuiApplication
+
         app = QGuiApplication.instance()
         if app is None or QThread.currentThread() is not app.thread():
             return None
@@ -145,6 +149,7 @@ class DesktopBackend(ABC):
     screen capture and permissions. Defaults are OS-neutral; backends override
     what differs on their platform.
     """
+
     name: str = "generic"
     display_name: str = "hệ thống"
     font_family: str = "Sans Serif"

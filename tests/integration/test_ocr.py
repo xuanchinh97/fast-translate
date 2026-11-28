@@ -24,7 +24,7 @@ class TestOCREngine(unittest.TestCase):
         # At least one word should match
         self.assertTrue(
             "artificial" in result.lower() or "intelligence" in result.lower(),
-            f"Expected 'Artificial' or 'Intelligence' in '{result}'"
+            f"Expected 'Artificial' or 'Intelligence' in '{result}'",
         )
 
     def test_dark_mode_ocr_recognition(self):

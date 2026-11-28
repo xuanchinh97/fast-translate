@@ -1,4 +1,5 @@
 r"""Windows autostart via HKCU\Software\Microsoft\Windows\CurrentVersion\Run."""
+
 import sys
 from pathlib import Path
 
@@ -22,6 +23,7 @@ def get_startup_command() -> str:
 class WindowsAutostartBackend(AutostartBackend):
     def is_enabled(self) -> bool:
         import winreg
+
         try:
             key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, REG_KEY, 0, winreg.KEY_READ)
             try:
@@ -36,6 +38,7 @@ class WindowsAutostartBackend(AutostartBackend):
 
     def enable(self) -> bool:
         import winreg
+
         try:
             key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, REG_KEY, 0, winreg.KEY_SET_VALUE)
             try:
@@ -48,6 +51,7 @@ class WindowsAutostartBackend(AutostartBackend):
 
     def disable(self) -> bool:
         import winreg
+
         try:
             key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, REG_KEY, 0, winreg.KEY_SET_VALUE)
             try:
