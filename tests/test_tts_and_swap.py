@@ -12,6 +12,7 @@ from src.platforms import IS_WINDOWS, IS_MACOS
 from src.core.tts_engine import tts_engine, split_text_into_chunks
 from src.ui.popup_window import PopupWindow
 from src.core.translator import TranslationResult
+from tests.qt_helpers import dispose_widget, patch_translator
 
 
 class TestTTSAndSwap(unittest.TestCase):
@@ -20,11 +21,12 @@ class TestTTSAndSwap(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication(sys.argv)
 
     def setUp(self):
+        patch_translator(self)
         self.popup = PopupWindow()
 
     def tearDown(self):
         tts_engine.stop()
-        self.popup.close()
+        dispose_widget(self.popup)
 
     def test_tts_engine_initialized(self):
         """Kiểm tra TTSEngine khởi tạo và nhận diện giọng đọc offline (SAPI trên Windows, `say` trên macOS)"""

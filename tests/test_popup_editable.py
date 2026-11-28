@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt, QPoint
 from PySide6.QtGui import QKeyEvent
 from src.ui.popup_window import PopupWindow, SourceTextEdit
 from src.core.translator import TranslationResult
+from tests.qt_helpers import dispose_widget, patch_translator
 
 
 class TestPopupEditable(unittest.TestCase):
@@ -19,10 +20,11 @@ class TestPopupEditable(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication(sys.argv)
 
     def setUp(self):
+        patch_translator(self)
         self.popup = PopupWindow()
 
     def tearDown(self):
-        self.popup.close()
+        dispose_widget(self.popup)
 
     def test_source_edit_is_editable(self):
         """Kiểm tra ô văn bản gốc cho phép chỉnh sửa trực tiếp"""
