@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installation help / Hướng dẫn cài đặt
+    url: https://github.com/xuanchinh97/fast-translate/blob/main/docs/INSTALL.md
+    about: Opening the app the first time, macOS permissions, Windows SmartScreen.
+  - name: Troubleshooting / Xử lý sự cố
+    url: https://github.com/xuanchinh97/fast-translate/blob/main/docs/TROUBLESHOOTING.md
+    about: Hotkeys not working, OCR, start at login.
+  - name: Security vulnerability
+    url: https://github.com/xuanchinh97/fast-translate/security/advisories/new
+    about: Report privately, please do not open a public issue.

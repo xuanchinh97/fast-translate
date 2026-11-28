@@ -49,7 +49,7 @@ Khởi động lại máy tính nhưng ứng dụng không tự bật, phải ch
 ### Nguyên nhân và cách xử lý
 - **Sai thư mục làm việc (Working Directory)**: Khi Windows kích hoạt một script từ thư mục `shell:startup`, thư mục làm việc mặc định thường là `C:\Windows\System32` thay vì thư mục dự án `fast-translate`.
 - **Cách xử lý**:
-  Tự khởi động dùng khoá Registry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (giá trị `FastTranslate`), trỏ tới `FastTranslate.exe` (bản cài) hoặc `.venv\Scripts\pythonw.exe src\main.py` (chạy từ mã nguồn); `main.py` tự chuyển thư mục làm việc về thư mục dự án.
+  Tự khởi động dùng khoá Registry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (giá trị `FastTranslate`), trỏ tới `FastTranslate.exe` (bản cài) hoặc `.venv\Scripts\pythonw.exe -m fast_translate` (chạy từ mã nguồn, cần đã `pip install -e .` trong `.venv`).
   Kiểm tra: bấm `Win + R`, gõ `regedit`, mở khoá trên. Nếu đã di chuyển file `.exe`, tắt rồi bật lại mục *Khởi động cùng Windows* trong menu khay để cập nhật đường dẫn.
 
 ---
@@ -76,7 +76,7 @@ Sau khi quét vùng màn hình, popup hiện thông báo chờ lâu mới ra k�
 - **Xung đột phím**: Một số ứng dụng/bộ gõ (ví dụ bộ gõ tiếng Việt) dùng `⌥` cho tổ hợp riêng. Đổi phím trong `~/.fast_translate/config.json`, ví dụ `"hotkey_text": "ctrl+cmd+d"`.
 - **Tiến trình cũ còn chạy**:
   ```bash
-  pkill -f "src/main.py"
+  pkill -f "fast_translate"
   ```
 
 ## 6. macOS: OCR chỉ thấy hình nền / không thấy cửa sổ ứng dụng

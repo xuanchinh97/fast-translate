@@ -2,6 +2,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from fast_translate import __version__
 from fast_translate.config import config
 from fast_translate.core.autostart import is_autostart_enabled, set_autostart
 from fast_translate.platforms import get_desktop
@@ -48,7 +49,7 @@ class TrayIcon(QSystemTrayIcon):
     def init_menu(self):
         menu = QMenu()
 
-        title_action = menu.addAction("⚡ FastTranslate")
+        title_action = menu.addAction(f"⚡ FastTranslate {__version__}")
         title_action.setEnabled(False)
 
         menu.addSeparator()
