@@ -1,4 +1,5 @@
 # Modern stylesheet for FastTranslate Popup and Widgets
+from src.platforms import get_desktop
 
 DARK_THEME = """
 QWidget#MainCard {
@@ -272,3 +273,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
 }
 """
+
+# Use the native system font on each platform (Segoe UI on Windows, SF Pro on macOS)
+_FONT_STACK = get_desktop().font_stack
+DARK_THEME = DARK_THEME.replace('"Segoe UI", "Roboto", sans-serif', _FONT_STACK).replace('"Segoe UI", sans-serif', _FONT_STACK)

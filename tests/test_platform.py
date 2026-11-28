@@ -1,0 +1,115 @@
+"""Pure platform logic (parsers, plist, formatting): runnable on Windows, macOS and Linux."""
+import sys
+import unittest
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.platforms.windows import hotkey as win_hotkey
+from src.platforms.windows.desktop import WindowsDesktopBackend
+from src.platforms.macos import hotkey as mac_hotkey
+from src.platforms.macos.autostart import build_launch_agent_plist, LAUNCH_AGENT_LABEL, MacAutostartBackend
+from src.platforms.macos.desktop import MacDesktopBackend
+from src.platforms.macos.ocr import MacOCRBackend
+from src.core.ocr_engine import unwrap_lines
+
+CAPS_LOCK_FLAG = 0x00010000
+
+
+class TestWindowsHotkeyParsing(unittest.TestCase):
+    def test_alt_shift_d(self):
+        mods, vk = win_hotkey.parse_hotkey("alt+shift+d")
+        self.assertEqual(mods, win_hotkey.MOD_NOREPEAT | win_hotkey.MOD_ALT | win_hotkey.MOD_SHIFT)
+        self.assertEqual(vk, ord("D"))
+
+    def test_function_key(self):
+        _, vk = win_hotkey.parse_hotkey("ctrl+f2")
+        self.assertEqual(vk, 0x71)
+
+
+class TestMacHotkeyParsing(unittest.TestCase):
+    def test_option_d(self):
+        self.assertEqual(mac_hotkey.parse_hotkey("alt+d"), (mac_hotkey.FLAG_ALTERNATE, 0x02))
+
+    def test_option_shift_d(self):
+        self.assertEqual(mac_hotkey.parse_hotkey("alt+shift+d"),
+                         (mac_hotkey.FLAG_ALTERNATE | mac_hotkey.FLAG_SHIFT, 0x02))
+
+    def test_cmd_aliases(self):
+        expected = (mac_hotkey.FLAG_COMMAND | mac_hotkey.FLAG_CONTROL, 0x11)
+        for s in ("cmd+ctrl+t", "command+control+t", "win+ctrl+t"):
+            self.assertEqual(mac_hotkey.parse_hotkey(s), expected)
+
+    def test_unknown_key(self):
+        self.assertEqual(mac_hotkey.parse_hotkey("alt+é")[1], -1)
+
+    def test_event_matching_is_exact(self):
+        match = mac_hotkey.event_matches
+        alt, shift = mac_hotkey.FLAG_ALTERNATE, mac_hotkey.FLAG_SHIFT
+        text_hk = mac_hotkey.parse_hotkey("alt+d")
+        ocr_hk = mac_hotkey.parse_hotkey("alt+shift+d")
+        self.assertTrue(match(alt, 0x02, text_hk))
+        self.assertTrue(match(alt | CAPS_LOCK_FLAG, 0x02, text_hk))   # caps lock ignored
+        self.assertFalse(match(alt | shift, 0x02, text_hk))           # extra Shift = OCR hotkey
+        self.assertTrue(match(alt | shift, 0x02, ocr_hk))
+        self.assertFalse(match(alt, 0x03, text_hk))                   # different key
+        self.assertFalse(match(0, -1, (0, -1)))                       # unknown never matches
+
+
+class TestMacHotkeyBackendIntercept(unittest.TestCase):
+    """The event-tap filter swallows matched shortcuts and passes everything else."""
+
+    def test_intercept_without_quartz_passes_event(self):
+        backend = mac_hotkey.MacHotkeyBackend()
+        if sys.platform == "darwin":
+            self.skipTest("Quartz available: covered on real macOS")
+        sentinel = object()
+        self.assertIs(backend._intercept(10, sentinel), sentinel)
+
+
+class TestHotkeyDisplay(unittest.TestCase):
+    def test_windows_display(self):
+        self.assertEqual(WindowsDesktopBackend().format_hotkey("alt+shift+d"), "ALT+SHIFT+D")
+
+    def test_mac_display_uses_apple_order(self):
+        self.assertEqual(MacDesktopBackend().format_hotkey("shift+alt+d"), "⌥⇧D")
+        self.assertEqual(MacDesktopBackend().format_hotkey("cmd+ctrl+t"), "⌃⌘T")
+
+
+class TestLaunchAgent(unittest.TestCase):
+    def test_plist_structure(self):
+        plist = build_launch_agent_plist()
+        self.assertEqual(plist["Label"], LAUNCH_AGENT_LABEL)
+        self.assertTrue(plist["RunAtLoad"])
+        self.assertTrue(plist["ProgramArguments"][-1].endswith("main.py"))
+        self.assertEqual(Path(plist["WorkingDirectory"]), PROJECT_ROOT)
+
+    def test_enable_disable_roundtrip(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            backend = MacAutostartBackend(Path(tmp) / "LaunchAgents" / "test.plist")
+            self.assertFalse(backend.is_enabled())
+            self.assertTrue(backend.enable())
+            self.assertTrue(backend.is_enabled())
+            self.assertTrue(backend.disable())
+            self.assertFalse(backend.is_enabled())
+
+
+class TestMacOCRLanguages(unittest.TestCase):
+    def test_cjk_not_mixed_with_latin(self):
+        backend = MacOCRBackend()
+        backend._supported = ["en-US", "vi-VN", "zh-Hans", "ja-JP"]
+        self.assertEqual(backend.languages_for_request("en"), ["en-US", "vi-VN"])
+        self.assertEqual(backend.languages_for_request("vi")[0], "vi-VN")
+        self.assertEqual(backend.languages_for_request("ja")[0], "ja-JP")
+
+
+class TestUnwrapLines(unittest.TestCase):
+    def test_join_broken_lines(self):
+        self.assertEqual(unwrap_lines(["Hello", "world.", "Next line"]), "Hello world.\nNext line")
+
+
+if __name__ == "__main__":
+    unittest.main()

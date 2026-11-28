@@ -11,7 +11,8 @@ from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent
 from src.config import config
-from src.ui.settings_dialog import SettingsDialog, HotkeyEdit
+from src.ui.settings_dialog import SettingsDialog, HotkeyEdit, modifiers_from_qt
+from src.platforms import IS_MACOS, get_desktop
 
 
 class TestSettingsDialog(unittest.TestCase):
@@ -32,7 +33,7 @@ class TestSettingsDialog(unittest.TestCase):
         """Kiểm tra HotkeyEdit khởi tạo đúng định dạng viết hoa"""
         hk = HotkeyEdit("alt+d")
         self.assertEqual(hk.get_hotkey(), "alt+d")
-        self.assertEqual(hk.text(), "ALT+D")
+        self.assertEqual(hk.text(), get_desktop().format_hotkey("alt+d"))
 
     def test_hotkey_edit_recording_key(self):
         """Kiểm tra quá trình ghi nhận phím tắt khi người dùng bấm phím"""
@@ -40,11 +41,12 @@ class TestSettingsDialog(unittest.TestCase):
         hk._start_recording()
         self.assertTrue(hk._is_recording)
 
-        # Mô phỏng bấm Ctrl + Alt + T
+        # Mô phỏng bấm Ctrl + Alt + T (trên macOS Qt báo phím ⌃ Control là MetaModifier)
+        ctrl_flag = Qt.KeyboardModifier.MetaModifier if IS_MACOS else Qt.KeyboardModifier.ControlModifier
         event = QKeyEvent(
             QKeyEvent.Type.KeyPress,
             Qt.Key.Key_T,
-            Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
+            ctrl_flag | Qt.KeyboardModifier.AltModifier,
             "t"
         )
         hk.keyPressEvent(event)
@@ -52,6 +54,14 @@ class TestSettingsDialog(unittest.TestCase):
         self.assertIn("ctrl", hk.get_hotkey())
         self.assertIn("alt", hk.get_hotkey())
         self.assertIn("t", hk.get_hotkey())
+
+    def test_modifiers_from_qt_maps_command_and_control_per_os(self):
+        """Qt trên macOS: ControlModifier = ⌘, MetaModifier = ⌃"""
+        M = Qt.KeyboardModifier
+        self.assertEqual(modifiers_from_qt(M.ControlModifier | M.AltModifier, is_macos=False), ["ctrl", "alt"])
+        self.assertEqual(modifiers_from_qt(M.MetaModifier, is_macos=False), ["win"])
+        self.assertEqual(modifiers_from_qt(M.ControlModifier | M.ShiftModifier, is_macos=True), ["shift", "cmd"])
+        self.assertEqual(modifiers_from_qt(M.MetaModifier | M.AltModifier, is_macos=True), ["ctrl", "alt"])
 
     def test_hotkey_edit_escape_cancels(self):
         """Bấm Esc hủy quá trình ghi, giữ nguyên hotkey cũ"""
@@ -103,7 +113,7 @@ class TestSettingsDialog(unittest.TestCase):
         self.assertEqual(config.get("hotkey_ocr"), "alt+shift+o")
         self.assertEqual(config.get("source_lang"), "en")
         self.assertEqual(config.get("target_lang"), "ja")
-        self.assertFalse(config.get("autostart_with_windows"))
+        self.assertFalse(config.get("autostart"))
         mock_set_autostart.assert_called_with(False)
 
 

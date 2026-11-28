@@ -2,7 +2,7 @@ from PySide6.QtCore import Qt, QPoint, QRect, Signal, QSize
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QPixmap, QCursor, QGuiApplication, QFont, QImage
 from PySide6.QtWidgets import QWidget
 from PIL import Image
-import io
+from src.platforms import get_desktop
 
 
 class SnippingWidget(QWidget):
@@ -27,33 +27,36 @@ class SnippingWidget(QWidget):
 
     def start_snipping(self):
         """Prepare screenshot background and display fullscreen across all monitors"""
-        # Calculate bounding box of all screens
-        screens = QGuiApplication.screens()
-        if not screens:
+        desktop = get_desktop()
+        # Which screen(s) to cover is platform specific (all monitors on Windows,
+        # the display under the cursor on macOS)
+        combined_geo, pixmap = desktop.grab_screen_for_snipping()
+        if combined_geo is None or pixmap is None:
             return
-
-        combined_geo = QRect()
-        for s in screens:
-            combined_geo = combined_geo.united(s.geometry())
-
-        # Grab entire desktop
-        primary_screen = QGuiApplication.primaryScreen()
-        self._background_pixmap = primary_screen.grabWindow(
-            0,
-            combined_geo.x(),
-            combined_geo.y(),
-            combined_geo.width(),
-            combined_geo.height()
-        )
+        self._background_pixmap = pixmap
 
         self.setGeometry(combined_geo)
         self._start_pos = None
         self._current_pos = None
         self._is_selecting = False
 
+        desktop.activate_app()
         self.show()
+        desktop.configure_overlay(self)
         self.raise_()
         self.activateWindow()
+
+    def _to_pixmap_rect(self, rect: QRect) -> QRect:
+        """Convert a logical (widget) rect to physical pixmap pixels (Retina / HiDPI aware)"""
+        if not self._background_pixmap:
+            return rect
+        # Ratio between the physical grabbed image and the logical widget size
+        pw = self._background_pixmap.width()
+        ph = self._background_pixmap.height()
+        sx = pw / max(1, self.width())
+        sy = ph / max(1, self.height())
+        return QRect(round(rect.x() * sx), round(rect.y() * sy),
+                     round(rect.width() * sx), round(rect.height() * sy))
 
     def get_selection_rect(self) -> QRect:
         if not self._start_pos or not self._current_pos:
@@ -66,7 +69,7 @@ class SnippingWidget(QWidget):
 
         # 1. Draw base desktop snapshot
         if self._background_pixmap:
-            painter.drawPixmap(0, 0, self._background_pixmap)
+            painter.drawPixmap(self.rect(), self._background_pixmap, self._background_pixmap.rect())
 
         # 2. Draw darkened overlay
         overlay_color = QColor(0, 0, 0, 110)
@@ -75,7 +78,7 @@ class SnippingWidget(QWidget):
         # 3. Draw clear cutout if user is selecting
         if not rect.isEmpty() and self._background_pixmap:
             # Clear darkness from selection rect by redrawing the background portion
-            painter.drawPixmap(rect, self._background_pixmap, rect)
+            painter.drawPixmap(rect, self._background_pixmap, self._to_pixmap_rect(rect))
 
             # Draw vibrant blue border
             pen = QPen(QColor(59, 130, 246), 2)
@@ -85,7 +88,7 @@ class SnippingWidget(QWidget):
 
             # Draw size badge
             size_text = f"{rect.width()} × {rect.height()}"
-            painter.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+            painter.setFont(QFont(get_desktop().font_family, 9, QFont.Weight.Bold))
             painter.setPen(QColor(255, 255, 255))
             painter.setBrush(QColor(20, 20, 25, 200))
 
@@ -118,14 +121,17 @@ class SnippingWidget(QWidget):
 
             if rect.width() > 10 and rect.height() > 10 and self._background_pixmap:
                 # Crop pixmap
-                cropped_pixmap = self._background_pixmap.copy(rect)
-                qimage = cropped_pixmap.toImage().convertToFormat(cropped_pixmap.toImage().Format.Format_RGBA8888)
-                
-                # Direct raw buffer conversion (much faster than saving to PNG)
+                # Crop pixmap in physical pixels (full Retina resolution -> better OCR)
+                cropped_pixmap = self._background_pixmap.copy(self._to_pixmap_rect(rect))
+                qimage = cropped_pixmap.toImage().convertToFormat(QImage.Format.Format_RGBA8888)
+
+                # Direct raw buffer conversion (much faster than saving to PNG).
+                # Respect bytesPerLine: rows may be padded.
                 width = qimage.width()
                 height = qimage.height()
                 raw_bytes = bytes(qimage.constBits())
-                pil_img = Image.frombytes("RGBA", (width, height), raw_bytes)
+                pil_img = Image.frombuffer("RGBA", (width, height), raw_bytes, "raw", "RGBA",
+                                           qimage.bytesPerLine(), 1)
 
                 # Global position for popup placement (bottom-left or bottom-right of snip)
                 global_target_pos = self.mapToGlobal(QPoint(rect.x(), rect.bottom()))

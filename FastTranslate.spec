@@ -45,6 +45,9 @@ try:
 except Exception:
     pass
 
+# Platform backends are loaded with importlib at runtime: list them explicitly
+hiddenimports += collect_submodules('src.platforms')
+
 a = Analysis(
     ['src/main.py'],
     pathex=['.'],

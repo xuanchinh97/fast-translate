@@ -5,42 +5,15 @@ import time
 import traceback
 
 # Ensure project root is in sys.path and is current working directory
-if getattr(sys, "frozen", False):
-    PROJECT_ROOT = Path(sys.executable).resolve().parent
-    LOG_FILE = Path.home() / ".fast_translate" / "app.log"
-else:
-    PROJECT_ROOT = Path(__file__).resolve().parent.parent
-    if str(PROJECT_ROOT) not in sys.path:
-        sys.path.insert(0, str(PROJECT_ROOT))
-    os.chdir(PROJECT_ROOT)
-    LOG_FILE = PROJECT_ROOT / "app.log"
+if not getattr(sys, "frozen", False):
+    _ROOT = Path(__file__).resolve().parent.parent
+    if str(_ROOT) not in sys.path:
+        sys.path.insert(0, str(_ROOT))
+    os.chdir(_ROOT)
 
-LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+from src.logger import PROJECT_ROOT, LOG_FILE, log, log_exception  # noqa: E402
 
-
-def log(msg: str):
-    try:
-        with open(LOG_FILE, "a", encoding="utf-8") as f:
-            f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n")
-    except Exception:
-        pass
-    try:
-        if sys.stdout and not sys.stdout.closed:
-            print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
-    except Exception:
-        pass
-
-
-def handle_uncaught_exception(exc_type, exc_value, exc_traceback):
-    log("UNCAUGHT EXCEPTION:")
-    try:
-        with open(LOG_FILE, "a", encoding="utf-8") as f:
-            traceback.print_exception(exc_type, exc_value, exc_traceback, file=f)
-    except Exception:
-        pass
-
-
-sys.excepthook = handle_uncaught_exception
+sys.excepthook = log_exception
 
 # Fallback for stdout/stderr if executed without console
 if sys.stdout is None:
@@ -58,6 +31,7 @@ from src.core.hotkey_listener import HotkeyListener
 from src.core.text_extractor import get_selected_text
 from src.core.ocr_engine import ocr_engine
 from src.core.autostart import is_autostart_enabled, enable_autostart
+from src.platforms import get_desktop
 from src.ui.popup_window import PopupWindow
 from src.ui.snipping_widget import SnippingWidget
 from src.ui.tray_icon import TrayIcon
@@ -87,6 +61,8 @@ class FastTranslateApp:
     def __init__(self):
         self.app = QApplication.instance() or QApplication(sys.argv)
         self.app.setQuitOnLastWindowClosed(False)
+        # Platform hook (e.g. macOS: menu-bar only app, no Dock icon)
+        get_desktop().prepare_app(self.app)
 
         # Single instance check via local named socket
         self.server_name = "FastTranslate_SingleInstance_Server_v2"
@@ -107,7 +83,7 @@ class FastTranslateApp:
         self._bind_signals()
 
         # Check and ensure autostart if configured
-        if config.get("autostart_with_windows", True) and not is_autostart_enabled():
+        if config.get("autostart", True) and not is_autostart_enabled():
             enable_autostart()
 
     def _check_single_instance(self) -> bool:
@@ -162,6 +138,7 @@ class FastTranslateApp:
     def show_settings(self):
         """Called when user clicks Settings in tray menu"""
         log("[App] show_settings triggered")
+        get_desktop().activate_app()
         self.settings_dialog.show()
         self.settings_dialog.raise_()
         self.settings_dialog.activateWindow()
@@ -185,7 +162,7 @@ class FastTranslateApp:
             pass
 
     def handle_text_translation(self):
-        """Called when user presses Alt+D or clicks tray action"""
+        """Called when user presses the text hotkey (Alt+D / ⌥D) or clicks tray action"""
         log("[App] handle_text_translation triggered")
         cursor_pos = QCursor.pos()
         text = get_selected_text()
@@ -197,7 +174,7 @@ class FastTranslateApp:
             self.popup.show_empty_prompt(cursor_pos)
 
     def handle_ocr_capture(self):
-        """Called when user presses Alt+Shift+D or clicks tray action"""
+        """Called when user presses the OCR hotkey (Alt+Shift+D / ⌥⇧D) or clicks tray action"""
         log("[App] handle_ocr_capture triggered, opening snipper")
         self.snipper.start_snipping()
 
@@ -210,9 +187,7 @@ class FastTranslateApp:
         self.popup.lang_badge.setText("OCR")
         self.popup.status_label.setText("Đang nhận diện...")
         self.popup.position_smartly(target_pos)
-        self.popup.show()
-        self.popup.raise_()
-        self.popup.activateWindow()
+        self.popup.present()
 
         # Run OCR in background (retain reference to prevent GC)
         self._active_ocr_task = OCRTask(pil_image, target_pos)
@@ -239,7 +214,12 @@ class FastTranslateApp:
         self.hotkeys.start()
         # Show toast notification that app is active
         try:
-            self.tray.notify_started()
+            missing = get_desktop().missing_permissions()
+            if missing:
+                log(f"[App] Missing OS permissions: {missing}")
+                self.tray.notify_permission_required(missing)
+            else:
+                self.tray.notify_started()
         except Exception:
             pass
         log("[App] Entering main Qt event loop")

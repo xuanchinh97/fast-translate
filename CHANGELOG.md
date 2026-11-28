@@ -5,6 +5,30 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 
 ---
 
+## [1.7.0] - 2026-11-28
+
+### Added
+- **Hỗ trợ macOS** (12+, Intel & Apple Silicon) với đầy đủ tính năng của bản Windows 1.6.3:
+  - Phím tắt toàn cục qua Quartz `CGEventTap` (`⌥D`, `⌥⇧D`), chặn ký tự `∂` lọt vào ứng dụng đang mở.
+  - Lấy chữ bôi đen bằng giả lập `⌘C`, phát hiện chữ mới qua `NSPasteboard.changeCount` (không xóa clipboard của người dùng).
+  - OCR offline qua Apple Vision, dùng chung tiền xử lý ảnh 3 lượt (gốc / tăng tương phản / đảo màu).
+  - Đọc to (TTS): phát mp3 bằng `afplay`, giọng offline bằng `say` (tự chọn giọng theo ngôn ngữ), nút ⏹ Dừng ngắt ngay.
+  - Tự khởi động qua LaunchAgent `~/Library/LaunchAgents/com.fasttranslate.app.plist`.
+  - Ứng dụng thanh menu (không có icon Dock); overlay chụp màn hình phủ cả menu bar / app full-screen; cắt ảnh theo pixel vật lý (Retina).
+  - Hộp thoại Cài đặt: ghi phím tắt đúng ⌘ / ⌃ trên macOS (Qt đảo Control/Meta), hiển thị ký hiệu ⌥⇧⌘.
+  - Script `setup_macos.sh`, `run.sh`, `run_debug.sh`.
+- **Lớp trừu tượng nền tảng** `src/platforms/` (`base.py` + `windows/`, `macos/`, `fallback.py`): `HotkeyBackend`, `InputBackend` (phím copy + clipboard), `OCRBackend`, `AudioBackend`, `AutostartBackend`, `DesktopBackend`. `src/core`, `src/ui`, `main.py` không còn code riêng của OS nào.
+- CI GitHub Actions trên Windows, macOS và Ubuntu; contract test cho mọi backend (`tests/test_backends.py`, `tests/test_platform.py`).
+
+### Changed
+- Logic lấy chữ bôi đen đa tầng (phím copy → WM_COPY → theo dõi bộ đếm clipboard) chuyển thành code dùng chung; phần Win32 nằm trong `src/platforms/windows/input.py`.
+- Bắt phím tắt Windows (RegisterHotKey + `QAbstractNativeEventFilter` + hook `keyboard` suppress) chuyển vào `src/platforms/windows/hotkey.py`.
+- Logger tách ra `src/logger.py` (hỗ trợ bản build PyInstaller).
+- Khóa cấu hình `autostart_with_windows` đổi thành `autostart` (tự chuyển đổi cấu hình cũ).
+- `requirements.txt` dùng environment marker: `winocr`, `keyboard` chỉ cài trên Windows; `pyobjc-*` chỉ cài trên macOS.
+
+---
+
 ## [1.6.3] - 2026-10-29
 
 ### Fixed

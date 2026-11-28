@@ -2,7 +2,6 @@ import os
 import sys
 import re
 import time
-import ctypes
 import hashlib
 import urllib.parse
 import urllib.request
@@ -13,17 +12,7 @@ from typing import Optional, Callable, List
 from PySide6.QtCore import QObject, Signal, QRunnable, QThreadPool
 from PySide6.QtTextToSpeech import QTextToSpeech
 
-# Windows MCI audio player for mp3 playback
-winmm = ctypes.windll.winmm
-
-
-def get_short_path(path: Path) -> str:
-    """Converts a Path to Windows 8.3 short path to avoid MCI issues with spaces/dots/unicode"""
-    path_str = str(path.resolve())
-    buf = ctypes.create_unicode_buffer(500)
-    if ctypes.windll.kernel32.GetShortPathNameW(path_str, buf, 500) > 0:
-        return buf.value
-    return path_str
+from src.platforms import get_audio_backend
 
 
 def split_text_into_chunks(text: str, max_chars: int = 180) -> List[str]:
@@ -152,42 +141,18 @@ class TTSTask(QRunnable):
                 all_success = False
                 break
 
-            # Play audio via Windows MCI with unique alias per task
-            alias = f"ft_tts_{self.generation}_{idx}"
-            short_path = get_short_path(mp3_path)
-            winmm.mciSendStringW(f"close {alias}", None, 0, None)
-            open_cmd = f'open "{short_path}" type mpegvideo alias {alias}'
-            ret = winmm.mciSendStringW(open_cmd, None, 0, None)
-            if ret != 0:
-                open_cmd = f'open "{mp3_path.resolve()}" type mpegvideo alias {alias}'
-                ret = winmm.mciSendStringW(open_cmd, None, 0, None)
-
-            if ret == 0:
-                # Non-blocking play kèm polling loop để ngắt tức thì khi user bấm Dừng (<40ms)
-                winmm.mciSendStringW(f"play {alias}", None, 0, None)
-                status_buf = ctypes.create_unicode_buffer(128)
-                while True:
-                    if not self.is_active(self.generation):
-                        winmm.mciSendStringW(f"stop {alias}", None, 0, None)
-                        winmm.mciSendStringW(f"close {alias}", None, 0, None)
-                        all_success = False
-                        break
-                    winmm.mciSendStringW(f"status {alias} mode", status_buf, 128, None)
-                    mode = status_buf.value.lower()
-                    if mode in ("stopped", ""):
-                        winmm.mciSendStringW(f"close {alias}", None, 0, None)
-                        played_any = True
-                        break
-                    time.sleep(0.04)
-
-                if not self.is_active(self.generation):
-                    all_success = False
-                    break
-            else:
+            # Play through the platform audio backend (MCI on Windows, afplay on macOS);
+            # it polls is_active so "Dừng" interrupts within ~40 ms
+            started = get_audio_backend().play_file(mp3_path, lambda: self.is_active(self.generation))
+            if not started:
+                all_success = False
+                break
+            played_any = True
+            if not self.is_active(self.generation):
                 all_success = False
                 break
 
-        # Nếu online / MCI không phát được mẩu nào (e.g. offline không có cache), kích hoạt offline fallback
+        # Nếu online / audio backend không phát được mẩu nào (e.g. offline không có cache), kích hoạt offline fallback
         if not played_any and self.is_active(self.generation) and self.offline_fallback:
             try:
                 self.offline_fallback(self.text, self.lang, self.generation)
@@ -225,7 +190,7 @@ class TTSEngine(QObject):
             self._qt_tts = None
 
     def has_offline_voice_for(self, lang_code: str) -> bool:
-        """Check if local Windows SAPI voice exists for given language code (e.g. 'en')"""
+        """Check if a local OS voice exists for given language code (e.g. 'en')"""
         if not self._qt_tts:
             return False
         lang_prefix = lang_code.split("-")[0].lower()
@@ -244,8 +209,7 @@ class TTSEngine(QObject):
     def stop(self):
         self._current_generation += 1
         try:
-            winmm.mciSendStringW("stop all", None, 0, None)
-            winmm.mciSendStringW("close all", None, 0, None)
+            get_audio_backend().stop_all()
         except Exception:
             pass
         if self._qt_tts and self._qt_tts.state() == QTextToSpeech.State.Speaking:
@@ -276,7 +240,7 @@ class TTSEngine(QObject):
         gen = self._current_generation
         self.speaking_started.emit()
 
-        # Primary engine: Natural voice with chunking, caching and MCI audio playback
+        # Primary engine: Natural voice with chunking, caching and platform audio playback
         task = TTSTask(
             text=text,
             lang=lang_code,
@@ -289,29 +253,12 @@ class TTSEngine(QObject):
         self.thread_pool.start(task)
 
     def _speak_offline_fallback(self, text: str, lang_code: str, gen: int):
-        """Offline fallback using Windows SAPI / PowerShell with immediate interrupt support"""
+        """Offline fallback: OS built-in voice (Windows SAPI / macOS say), interruptible"""
         if not self._is_generation_active(gen):
             return
         print(f"[TTS] Invoking offline voice fallback for lang={lang_code}...")
         try:
-            escaped = text.replace("'", "''")[:300]
-            cmd = f"(New-Object -ComObject SAPI.SpVoice).Speak('{escaped}')"
-            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-            proc = subprocess.Popen(
-                ["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd],
-                creationflags=flags,
-            )
-            self._offline_process = proc
-            while proc.poll() is None:
-                if not self._is_generation_active(gen):
-                    try:
-                        proc.terminate()
-                        proc.kill()
-                    except Exception:
-                        pass
-                    break
-                time.sleep(0.05)
-            self._offline_process = None
+            get_audio_backend().speak_offline(text, lang_code, lambda: self._is_generation_active(gen))
         except Exception as e:
             print(f"[TTS] Offline fallback failed: {e}")
 

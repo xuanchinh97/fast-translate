@@ -8,6 +8,28 @@ from PySide6.QtWidgets import (
 from src.config import config
 from src.core.autostart import is_autostart_enabled, set_autostart
 from src.ui.styles import DARK_THEME
+from src.platforms import IS_MACOS, get_desktop
+
+
+def modifiers_from_qt(mods, is_macos: bool = IS_MACOS) -> list:
+    """
+    Qt modifier flags -> config names, in canonical order.
+    On macOS Qt maps ⌘ Command to ControlModifier and ⌃ Control to MetaModifier.
+    """
+    ctrl_flag, meta_flag = Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.MetaModifier
+    if is_macos:
+        ctrl_flag, meta_flag = meta_flag, ctrl_flag
+    meta_name = "cmd" if is_macos else "win"
+    result = []
+    if mods & ctrl_flag:
+        result.append("ctrl")
+    if mods & Qt.KeyboardModifier.AltModifier:
+        result.append("alt")
+    if mods & Qt.KeyboardModifier.ShiftModifier:
+        result.append("shift")
+    if mods & meta_flag:
+        result.append(meta_name)
+    return result
 
 
 class HotkeyEdit(QLineEdit):
@@ -24,7 +46,7 @@ class HotkeyEdit(QLineEdit):
         self._apply_normal_style()
 
     def _format_display(self, hk: str) -> str:
-        return hk.upper() if hk else "CHƯA ĐẶT"
+        return get_desktop().format_hotkey(hk) if hk else "CHƯA ĐẶT"
 
     def get_hotkey(self) -> str:
         return self._current_hotkey
@@ -40,7 +62,7 @@ class HotkeyEdit(QLineEdit):
                 border: 1px solid #3d3d4e;
                 border-radius: 6px;
                 color: #60a5fa;
-                font-family: 'Segoe UI', sans-serif;
+                font-family: {FONT};
                 font-weight: 600;
                 font-size: 12px;
                 padding: 6px 10px;
@@ -50,7 +72,7 @@ class HotkeyEdit(QLineEdit):
                 border-color: #4f4f65;
                 background-color: #292934;
             }
-        """)
+        """.replace("{FONT}", get_desktop().font_stack))
 
     def _apply_recording_style(self):
         self.setStyleSheet("""
@@ -59,12 +81,12 @@ class HotkeyEdit(QLineEdit):
                 border: 2px solid #a855f7;
                 border-radius: 6px;
                 color: #e9d5ff;
-                font-family: 'Segoe UI', sans-serif;
+                font-family: {FONT};
                 font-weight: bold;
                 font-size: 12px;
                 padding: 5px 10px;
             }
-        """)
+        """.replace("{FONT}", get_desktop().font_stack))
 
     def mousePressEvent(self, event):
         self._start_recording()
@@ -107,16 +129,7 @@ class HotkeyEdit(QLineEdit):
         if key in (Qt.Key.Key_Control, Qt.Key.Key_Shift, Qt.Key.Key_Alt, Qt.Key.Key_Meta):
             return
 
-        modifiers = []
-        mods = event.modifiers()
-        if mods & Qt.KeyboardModifier.ControlModifier:
-            modifiers.append("ctrl")
-        if mods & Qt.KeyboardModifier.AltModifier:
-            modifiers.append("alt")
-        if mods & Qt.KeyboardModifier.ShiftModifier:
-            modifiers.append("shift")
-        if mods & Qt.KeyboardModifier.MetaModifier:
-            modifiers.append("win")
+        modifiers = modifiers_from_qt(event.modifiers())
 
         # Map tên phím chính
         key_name = ""
@@ -286,7 +299,7 @@ class SettingsDialog(QDialog):
         sys_layout = QVBoxLayout(sys_group)
         sys_layout.setSpacing(8)
 
-        self.chk_autostart = QCheckBox("Khởi động cùng Windows sau khi mở máy")
+        self.chk_autostart = QCheckBox(f"Khởi động cùng {get_desktop().display_name} sau khi mở máy")
         self.chk_autostart.setChecked(is_autostart_enabled())
         sys_layout.addWidget(self.chk_autostart)
 
@@ -353,7 +366,7 @@ class SettingsDialog(QDialog):
         config.set("hotkey_ocr", hk_ocr)
         config.set("source_lang", src_lang)
         config.set("target_lang", tgt_lang)
-        config.set("autostart_with_windows", autostart_val)
+        config.set("autostart", autostart_val)
         config.set("auto_close_on_focus_loss", autoclose_val)
         config.set("restore_clipboard", clipboard_val)
 

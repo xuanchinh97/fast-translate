@@ -1,6 +1,6 @@
-# ⚡ FastTranslate - Dịch thuật nhanh trên Windows
+# ⚡ FastTranslate - Dịch thuật nhanh trên Windows & macOS
 
-Phần mềm dịch thuật tức thì chạy ngầm trên Windows với giao diện Dark Mode hiện đại, hỗ trợ dịch văn bản bôi đen bất kỳ đâu (`Alt + D`) và chụp màn hình nhận diện chữ OCR (`Alt + Shift + D`).
+Phần mềm dịch thuật tức thì chạy ngầm trên **Windows** và **macOS** với giao diện Dark Mode hiện đại, hỗ trợ dịch văn bản bôi đen bất kỳ đâu và chụp màn hình nhận diện chữ (OCR) dịch tự động.
 
 ---
 
@@ -24,6 +24,20 @@ Phần mềm dịch thuật tức thì chạy ngầm trên Windows với giao di
 - 🛠️ **[Hướng dẫn phát triển & Git Flow (Development Guide)](docs/DEVELOPMENT_GUIDE.md)**: Thiết lập môi trường, quy chuẩn nhánh & commit, hướng dẫn kiểm thử tự động.
 - 🔍 **[Cẩm nang xử lý sự cố (Troubleshooting)](docs/TROUBLESHOOTING.md)**: Cách khắc phục các vấn đề phím tắt, icon tray, autostart và OCR.
 - 📋 **[Nhật ký thay đổi (Changelog)](CHANGELOG.md)**: Lịch sử các phiên bản và tính năng phát triển.
+
+---
+
+## 🖥️ Nền tảng hỗ trợ
+
+| Thành phần | Windows 10/11 | macOS 12+ (Intel & Apple Silicon) |
+| :--- | :--- | :--- |
+| Phím tắt dịch văn bản | `Alt + D` | `⌥ Option + D` |
+| Phím tắt OCR | `Alt + Shift + D` | `⌥ Option + ⇧ Shift + D` |
+| Bắt phím toàn cục | `RegisterHotKey` + `keyboard` hook | Quartz `CGEventTap` |
+| Lấy chữ bôi đen | Giả lập `Ctrl + C` | Giả lập `⌘ + C` |
+| OCR offline | Windows Media OCR (`winocr`) | Apple Vision (`VNRecognizeTextRequest`) |
+| Icon | Khay hệ thống (System Tray) | Thanh menu (Menu bar, ẩn Dock) |
+| Khởi động cùng hệ thống | Registry `HKCU\...\Run` | LaunchAgent `~/Library/LaunchAgents/com.fasttranslate.app.plist` |
 
 ---
 
@@ -66,22 +80,47 @@ Phần mềm dịch thuật tức thì chạy ngầm trên Windows với giao di
 
 ## 🚀 Cách chạy ứng dụng
 
-### Cách 1: Chạy file `.exe` độc lập (Khuyên dùng - Không cần cài đặt Python)
+### 🍎 macOS
+
+```bash
+./setup_macos.sh
+```
+
+```bash
+./run.sh
+```
+
+Chế độ debug (log hiện trên terminal):
+
+```bash
+./run_debug.sh
+```
+
+**Cấp quyền lần đầu** (System Settings › Privacy & Security), bật cho *Terminal* (nếu chạy bằng `run.sh`) hoặc cho file `.venv/bin/python` (khi tự khởi động cùng macOS):
+- **Accessibility**: bắt phím tắt `⌥D` / `⌥⇧D` và giả lập `⌘C`.
+- **Input Monitoring**: bắt phím tắt toàn cục.
+- **Screen Recording**: chụp màn hình cho OCR (thiếu quyền này ảnh chụp chỉ có hình nền).
+
+Sau khi cấp quyền, hãy thoát và chạy lại ứng dụng.
+
+### 🪟 Windows
+
+#### Cách 1: Chạy file `.exe` độc lập (Khuyên dùng - Không cần cài đặt Python)
 Chạy trực tiếp file:
 ```
 dist\FastTranslate.exe
 ```
 > Có thể copy file `FastTranslate.exe` sang bất kỳ máy tính Windows nào khác để sử dụng ngay mà không cần cài đặt Python, môi trường `.venv` hay cấu hình phức tạp.
 
-### Cách 2: Chạy qua file script
+#### Cách 2: Chạy qua file script
 Nhấp đúp chuột vào file **`run.bat`** trong thư mục dự án. Ứng dụng sẽ chạy ngầm không để lộ cửa sổ console.
 
-### Cách 3: Chạy qua dòng lệnh (Terminal)
+#### Cách 3: Chạy qua dòng lệnh (Terminal)
 ```powershell
 .\.venv\Scripts\python -m src.main
 ```
 
-### Cách 4: Chế độ Debug
+#### Cách 4: Chế độ Debug
 ```powershell
 .\run_debug.bat
 ```
@@ -104,13 +143,19 @@ File thực thi độc lập sẽ được tạo ra tại thư mục `dist\FastT
 .\.venv\Scripts\python -m unittest discover tests -v
 ```
 
+macOS:
+
+```bash
+./.venv/bin/python -m unittest discover tests -v
+```
+
 ---
 
 ## 🛠️ Cài đặt phím tắt & Cấu hình
 
 File cấu hình được lưu tại: `~/.fast_translate/config.json` (trong thư mục User).
 Bạn có thể tùy chỉnh các thông số:
-- `"hotkey_text"`: Mặc định `"alt+d"`
+- `"hotkey_text"`: Mặc định `"alt+d"` (trên macOS `alt` = `⌥ Option`, có thể dùng `cmd`, `ctrl`, `shift`)
 - `"hotkey_ocr"`: Mặc định `"alt+shift+d"`
 - `"restore_clipboard"`: `true` (khôi phục clipboard cũ) hoặc `false`
 - `"auto_close_on_focus_loss"`: `true` (tự đóng khi bấm ra ngoài)

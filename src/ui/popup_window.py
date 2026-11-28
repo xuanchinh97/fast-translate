@@ -9,6 +9,7 @@ from src.config import config
 from src.core.translator import translator, TranslationResult
 from src.core.tts_engine import tts_engine
 from src.ui.styles import DARK_THEME
+from src.platforms import get_desktop
 
 
 class TranslationSignals(QObject):
@@ -567,34 +568,24 @@ class PopupWindow(QWidget):
         self.thread_pool.start(task)
 
     def bring_to_foreground(self):
-        """Đưa popup lên hàng đầu và cấp focus cho ô input an toàn trên Windows"""
+        """Đưa popup lên hàng đầu và cấp focus cho ô input (mỗi OS một cách, xem DesktopBackend)"""
+        desktop = get_desktop()
+        desktop.activate_app()
         self.show()
+        if not getattr(self, "_platform_configured", False):
+            desktop.configure_popup(self)
+            self._platform_configured = True
         self.raise_()
         self.activateWindow()
         try:
-            import ctypes
-            user32 = ctypes.windll.user32
-            kernel32 = ctypes.windll.kernel32
-            hwnd = int(self.winId())
-            fg_hwnd = user32.GetForegroundWindow()
-            if fg_hwnd and fg_hwnd != hwnd:
-                fg_thread = user32.GetWindowThreadProcessId(fg_hwnd, None)
-                cur_thread = kernel32.GetCurrentThreadId()
-                if fg_thread != cur_thread:
-                    user32.AttachThreadInput(cur_thread, fg_thread, True)
-                    user32.SetForegroundWindow(hwnd)
-                    user32.BringWindowToTop(hwnd)
-                    user32.AttachThreadInput(cur_thread, fg_thread, False)
-                else:
-                    user32.SetForegroundWindow(hwnd)
-                    user32.BringWindowToTop(hwnd)
-            else:
-                user32.SetForegroundWindow(hwnd)
-                user32.BringWindowToTop(hwnd)
+            desktop.force_foreground(self)
         except Exception:
             pass
         self.source_edit.setFocus()
         QTimer.singleShot(40, self.source_edit.setFocus)
+
+    # Name used by main.py / platform code
+    present = bring_to_foreground
 
     def show_empty_prompt(self, target_pos: QPoint = None):
         tts_engine.stop()
