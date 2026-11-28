@@ -10,7 +10,7 @@ if not exist ".venv\Scripts\python.exe" (
 
 echo ==^> Cai dat thu vien
 ".venv\Scripts\python.exe" -m pip install --upgrade pip
-".venv\Scripts\python.exe" -m pip install -r requirements.txt
+".venv\Scripts\python.exe" -m pip install -e ".[build]"
 if %ERRORLEVEL% NEQ 0 exit /b %ERRORLEVEL%
 
 echo.

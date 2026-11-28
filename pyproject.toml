@@ -1,0 +1,93 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fast-translate"
+dynamic = ["version"]
+description = "Instant translation of selected text and screen regions (OCR) for Windows and macOS."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "chinhtx" }]
+requires-python = ">=3.10"
+keywords = ["translation", "ocr", "desktop", "tray", "pyside6", "vietnamese", "windows", "macos"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: English",
+    "Natural Language :: Vietnamese",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Text Processing :: Linguistic",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "PySide6>=6.6",
+    "Pillow>=10.1",
+    "pyperclip>=1.9",
+    "certifi>=2024.2.2",  # CA bundle for HTTPS in frozen builds (fast_translate/core/net.py)
+    # Windows
+    "winocr>=0.0.15; sys_platform == 'win32'",
+    "keyboard>=0.13.5; sys_platform == 'win32'",
+    # macOS: Quartz event tap, Cmd+C simulation, Apple Vision OCR, menu-bar app
+    "pyobjc-core>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Vision>=10.0; sys_platform == 'darwin'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "PyYAML>=6"]
+build = ["pyinstaller>=6.0"]
+
+[project.gui-scripts]
+fast-translate = "fast_translate.app:main"
+
+[project.urls]
+Homepage = "https://github.com/xuanchinh97/fast-translate"
+Releases = "https://github.com/xuanchinh97/fast-translate/releases"
+Issues = "https://github.com/xuanchinh97/fast-translate/issues"
+Changelog = "https://github.com/xuanchinh97/fast-translate/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "fast_translate.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fast_translate = ["assets/*"]
+
+# ---------------------------------------------------------------- tooling
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+markers = [
+    "integration: needs the network and/or the OS OCR engine (not required to pass in CI)",
+]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",   # long lines: handled by the formatter where possible (Vietnamese UI strings)
+    "B008",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["fast_translate"]
+
+[tool.ruff.lint.per-file-ignores]
+# Optional platform hooks: empty defaults on purpose, backends override what they need
+"src/fast_translate/platforms/base.py" = ["B024", "B027"]

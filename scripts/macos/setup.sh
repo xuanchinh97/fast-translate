@@ -11,7 +11,7 @@ fi
 
 echo "==> Installing dependencies"
 ./.venv/bin/python -m pip install --upgrade pip
-./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python -m pip install -e ".[build]"
 
 cat <<MSG
 

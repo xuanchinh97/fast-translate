@@ -11,7 +11,7 @@ from unittest import mock
 
 from PySide6.QtCore import QCoreApplication, QEvent, QThreadPool
 
-from src.core.translator import TranslationResult, translator
+from fast_translate.core.translator import TranslationResult, translator
 
 
 def fake_translate(text, src=None, tgt=None):
