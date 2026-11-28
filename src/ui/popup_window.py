@@ -8,9 +8,7 @@ import pyperclip
 from src.config import config
 from src.core.translator import translator, TranslationResult
 from src.ui.styles import DARK_THEME
-from src.core.platform_utils import (
-    IS_MACOS, format_hotkey_for_display, mac_activate_app, mac_configure_floating_window
-)
+from src.platforms import get_desktop
 
 
 class TranslationSignals(QObject):
@@ -181,13 +179,13 @@ class PopupWindow(QWidget):
         self.move(x, y)
 
     def present(self):
-        """Show, raise and focus the popup (also steals focus on macOS menu-bar apps)"""
-        if IS_MACOS:
-            mac_activate_app()
+        """Show, raise and focus the popup"""
+        desktop = get_desktop()
+        desktop.activate_app()
         self.show()
-        if IS_MACOS and not getattr(self, "_mac_window_configured", False):
-            mac_configure_floating_window(self)
-            self._mac_window_configured = True
+        if not getattr(self, "_platform_configured", False):
+            desktop.configure_popup(self)
+            self._platform_configured = True
         self.raise_()
         self.activateWindow()
 
@@ -195,7 +193,7 @@ class PopupWindow(QWidget):
         self.source_edit.setPlainText("")
         self.target_edit.setPlainText(
             "Chưa phát hiện văn bản nào được bôi đen.\n\n👉 Cách dùng: Hãy bôi đen một đoạn chữ bất kỳ rồi bấm "
-            f"{format_hotkey_for_display(config.get('hotkey_text', 'alt+d'))}."
+            f"{get_desktop().format_hotkey(config.get('hotkey_text', 'alt+d'))}."
         )
         self.lang_badge.setText("CHƯA BÔI ĐEN")
         self.status_label.setText("Hướng dẫn")

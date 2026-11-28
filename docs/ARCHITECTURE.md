@@ -15,13 +15,29 @@ FastTranslate là ứng dụng desktop chạy ngầm trên Windows và macOS, đ
 
 ### Lớp trừu tượng nền tảng
 
-| Module | Windows | macOS |
+Ứng dụng chia 3 tầng; **chỉ `src/platforms/` được phép biết đang chạy trên OS nào**:
+
+```text
+src/ui, src/main.py     ── giao diện, điều phối (không có if/else theo OS)
+        │
+src/core/*              ── facade dùng chung: debounce phím tắt, đọc clipboard, unwrap dòng OCR...
+        │  gọi qua interface
+src/platforms/base.py   ── HotkeyBackend · InputBackend · OCRBackend · AutostartBackend · DesktopBackend (ABC)
+        │  factory chọn theo sys.platform (src/platforms/__init__.py)
+        ├── windows/    ── hotkey · input · ocr · autostart · desktop
+        ├── macos/      ── hotkey · input · ocr · autostart · desktop
+        └── fallback.py ── no-op (Linux / CI)
+```
+
+| Interface | Windows | macOS |
 | :--- | :--- | :--- |
-| `hotkey_listener.py` | `RegisterHotKey` trên HWND + `keyboard` hook | `CGEventTap` trên thread riêng (CFRunLoop), match theo keycode, nuốt sự kiện đã khớp |
-| `text_extractor.py` | `keybd_event` Ctrl+C | `CGEventPost` ⌘C |
-| `ocr_engine.py` | `WindowsOCREngine` (winocr) | `MacOCREngine` (Vision) |
-| `autostart.py` | Registry Run key | `~/Library/LaunchAgents/com.fasttranslate.app.plist` |
-| `platform_utils.py` | Font Segoe UI | Font hệ thống, ẩn Dock, NSWindow level/collection behavior |
+| `HotkeyBackend` | `RegisterHotKey` trên HWND + `keyboard` hook | `CGEventTap` trên thread riêng (CFRunLoop), match theo keycode, nuốt sự kiện đã khớp |
+| `InputBackend` | `keybd_event` Ctrl+C | `CGEventPost` ⌘C |
+| `OCRBackend` | Windows Media OCR (`winocr`) | Apple Vision (`VNRecognizeTextRequest`) |
+| `AutostartBackend` | Registry Run key | `~/Library/LaunchAgents/com.fasttranslate.app.plist` |
+| `DesktopBackend` | Font Segoe UI, icon `.ico`, overlay phủ mọi màn hình | Font hệ thống, ẩn Dock, NSWindow level, overlay theo màn hình chứa con trỏ, kiểm tra quyền |
+
+Backend có thể gọi callback phím tắt từ thread khác; `core.HotkeyListener` chuyển về Qt main thread bằng queued signal rồi mới debounce và phát `text_hotkey_triggered` / `ocr_hotkey_triggered`.
 
 ---
 
@@ -38,10 +54,9 @@ fast-translate/
 │   └── TROUBLESHOOTING.md  # Cẩm nang xử lý sự cố & các lỗi thường gặp
 ├── src/                    # Mã nguồn chính
 │   ├── core/               # Tầng xử lý logic cốt lõi
-│   │   ├── autostart.py    # Khởi động cùng hệ thống (Windows registry / macOS LaunchAgent)
-│   │   ├── hotkey_listener.py # Phím tắt toàn cục (Windows Message Loop / macOS CGEventTap)
-│   │   ├── ocr_engine.py   # OCR offline (Windows Media OCR / Apple Vision)
-│   │   ├── platform_utils.py # Phát hiện OS & helper riêng từng nền tảng
+│   │   ├── autostart.py    # Facade bật/tắt khởi động cùng hệ thống
+│   │   ├── hotkey_listener.py # Facade phím tắt: chuyển thread + debounce + Qt signals
+│   │   ├── ocr_engine.py   # Facade OCR: load ảnh + gộp dòng
 │   │   ├── text_extractor.py # Trích xuất chữ bôi đen qua Clipboard giả lập
 │   │   └── translator.py   # Wrapper gọi engine dịch thuật
 │   ├── ui/                 # Tầng hiển thị giao diện người dùng
@@ -49,12 +64,19 @@ fast-translate/
 │   │   ├── snipping_widget.py # Màn hình overlay kéo chọn vùng màn hình
 │   │   ├── styles.py       # Hằng số màu sắc, font chữ và stylesheet QSS
 │   │   └── tray_icon.py    # Icon khay hệ thống và menu ngữ cảnh
+│   ├── platforms/          # Lớp trừu tượng nền tảng (xem mục "Lớp trừu tượng nền tảng")
+│   │   ├── base.py         # Interfaces (ABC)
+│   │   ├── windows/        # Backend Windows
+│   │   ├── macos/          # Backend macOS
+│   │   └── fallback.py     # Backend no-op cho OS chưa hỗ trợ
+│   ├── logger.py           # Ghi log ra app.log
 │   ├── config.py           # Quản lý cấu hình (đọc/ghi ~/.fast_translate/config.json)
 │   └── main.py             # Entrypoint khởi tạo QApplication, kết nối Signals & Slots
 ├── tests/                  # Kiểm thử tự động
 │   ├── test_evidence.py    # Test tích hợp xác minh tính năng (Evidence tests)
 │   ├── test_ocr.py         # Test OCR nhận diện chữ
-│   ├── test_platform.py    # Test logic đa nền tảng (chạy trên mọi OS)
+│   ├── test_platform.py    # Test logic thuần của từng backend (chạy trên mọi OS)
+│   ├── test_backends.py    # Contract test interface + facade + smoke test OS thật
 │   └── test_translator.py  # Test engine dịch
 ├── fast_translate.vbs      # Script VBScript khởi động ngầm không hiện cmd
 ├── run.bat                 # Script chạy nhanh từ Windows Explorer

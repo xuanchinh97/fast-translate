@@ -5,6 +5,26 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 
 ---
 
+## [1.3.0] - 2026-11-28
+
+### Changed
+- **Tái cấu trúc lớp trừu tượng nền tảng** `src/platforms/`:
+  - Interface (ABC) trong `base.py`: `HotkeyBackend`, `InputBackend`, `OCRBackend`, `AutostartBackend`, `DesktopBackend`.
+  - Mỗi OS một package: `windows/`, `macos/`, cùng `fallback.py` (no-op cho Linux/CI). Factory chọn backend theo `sys.platform`.
+  - `src/core` thành facade dùng chung (chuyển thread + debounce phím tắt, đọc clipboard, gộp dòng OCR); `src/ui` và `main.py` không còn code riêng của macOS.
+- Logger tách ra `src/logger.py` (trước đây các module phải `from src.main import log`, làm `main.py` bị import lại).
+- Khóa cấu hình `autostart_with_windows` đổi thành `autostart` (tự động chuyển đổi cấu hình cũ).
+- Thông báo thiếu quyền liệt kê cụ thể quyền còn thiếu (Accessibility, Screen Recording).
+
+### Added
+- CI GitHub Actions trên Windows, macOS và Ubuntu (`.github/workflows/ci.yml`).
+- `tests/test_backends.py`: contract test interface cho mọi backend trên mọi OS, test facade với backend giả, smoke test backend thật.
+
+### Removed
+- `src/core/platform_utils.py` (thay bằng `src/platforms/`).
+
+---
+
 ## [1.2.0] - 2026-11-28
 
 ### Added

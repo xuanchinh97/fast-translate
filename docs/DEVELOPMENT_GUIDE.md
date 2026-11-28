@@ -34,9 +34,16 @@ pip install -r requirements.txt
 Cấp quyền **Accessibility**, **Input Monitoring**, **Screen Recording** cho Terminal trước khi thử phím tắt / OCR.
 
 ### Mã nguồn đa nền tảng
-- Mọi code phụ thuộc OS nằm sau cờ `IS_WINDOWS` / `IS_MACOS` trong `src/core/platform_utils.py`.
-- Import thư viện riêng của OS (`ctypes.windll`, `winreg`, `winocr`, `Quartz`, `Vision`, `AppKit`) **bên trong** nhánh/func của OS đó để module vẫn import được trên OS khác.
-- Logic thuần (parse phím tắt, plist LaunchAgent...) được test trong `tests/test_platform.py`, chạy được trên mọi OS.
+- **Chỉ `src/platforms/` được biết đang chạy trên OS nào.** `src/core`, `src/ui`, `src/main.py` không có `if IS_MACOS` / `sys.platform`; chúng gọi `get_desktop()`, `get_ocr_backend()`... từ `src.platforms`.
+- Mỗi tính năng phụ thuộc OS là một interface trong `src/platforms/base.py`. Mỗi backend (`windows/`, `macos/`, `fallback.py`) export đúng các tên trong `BACKEND_EXPORTS`.
+- Import thư viện riêng của OS (`ctypes.windll`, `winreg`, `winocr`, `keyboard`, `Quartz`, `Vision`, `AppKit`, `objc`) **bên trong method**, constructor không gọi API hệ điều hành ⇒ module của mọi OS import được ở mọi nơi.
+- `tests/test_backends.py` kiểm tra trên **mọi OS** rằng mọi backend cài đủ interface (thiếu method là test fail, kể cả khi bạn đang code trên OS kia).
+
+**Thêm một tính năng phụ thuộc OS mới:**
+1. Thêm interface (ABC) vào `src/platforms/base.py` và tên export vào `BACKEND_EXPORTS`.
+2. Cài đặt trong `windows/`, `macos/` và `fallback.py`; export trong `__init__.py` của từng backend.
+3. Thêm factory `get_xxx_backend()` trong `src/platforms/__init__.py`, gọi từ `src/core`.
+4. Test logic thuần trong `tests/test_platform.py`.
 
 ---
 
@@ -119,6 +126,18 @@ Trước khi commit hoặc merge code, luôn chạy bộ kiểm thử để đ�
 
 # Chạy test module dịch thuật
 .\.venv\Scripts\python -m unittest tests/test_translator.py -v
+```
+
+---
+
+### CI (GitHub Actions)
+File `.github/workflows/ci.yml` chạy trên **Windows, macOS và Ubuntu** cho mỗi push / pull request:
+- **Unit & contract tests** (bắt buộc pass): `python -m unittest tests.test_platform tests.test_backends -v`
+- **Integration tests** (chỉ tham khảo, không chặn merge): OCR thật + gọi API dịch qua internet.
+
+Chạy giống CI ở máy local:
+```bash
+QT_QPA_PLATFORM=offscreen python -m unittest tests.test_platform tests.test_backends -v
 ```
 
 ---

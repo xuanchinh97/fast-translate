@@ -18,7 +18,7 @@ from src.core.translator import translator
 from src.core.ocr_engine import ocr_engine
 from src.ui.tray_icon import get_application_icon, TrayIcon
 from src.ui.popup_window import PopupWindow
-from src.core.platform_utils import IS_WINDOWS, IS_MACOS
+from src.platforms import IS_WINDOWS, IS_MACOS
 
 
 class FastTranslateEvidenceTest(unittest.TestCase):
@@ -70,9 +70,9 @@ class FastTranslateEvidenceTest(unittest.TestCase):
     def test_04_ocr_engine(self):
         """Verifies native OCR (Windows Media OCR / Apple Vision) recognizes text from image correctly"""
         from PIL import Image, ImageDraw, ImageFont
-        img = Image.new("RGB", (300, 80), color=(255, 255, 255))
+        img = Image.new("RGB", (600, 120), color=(255, 255, 255))
         draw = ImageDraw.Draw(img)
-        draw.text((20, 25), "FastTranslate Test", fill=(0, 0, 0))
+        draw.text((20, 30), "FastTranslate Test", fill=(0, 0, 0), font=ImageFont.load_default(size=48))
 
         text = ocr_engine.recognize(img)
         print(f"[Evidence 4] OCR Recognized text: '{text}'")

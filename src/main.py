@@ -10,32 +10,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 os.chdir(PROJECT_ROOT)
 
-LOG_FILE = PROJECT_ROOT / "app.log"
+from src.logger import log, log_exception  # noqa: E402
 
-
-def log(msg: str):
-    try:
-        with open(LOG_FILE, "a", encoding="utf-8") as f:
-            f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n")
-    except Exception:
-        pass
-    try:
-        if sys.stdout and not sys.stdout.closed:
-            print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
-    except Exception:
-        pass
-
-
-def handle_uncaught_exception(exc_type, exc_value, exc_traceback):
-    log("UNCAUGHT EXCEPTION:")
-    try:
-        with open(LOG_FILE, "a", encoding="utf-8") as f:
-            traceback.print_exception(exc_type, exc_value, exc_traceback, file=f)
-    except Exception:
-        pass
-
-
-sys.excepthook = handle_uncaught_exception
+sys.excepthook = log_exception
 
 # Fallback for stdout/stderr if executed without console
 if sys.stdout is None:
@@ -53,7 +30,7 @@ from src.core.hotkey_listener import HotkeyListener
 from src.core.text_extractor import get_selected_text
 from src.core.ocr_engine import ocr_engine
 from src.core.autostart import is_autostart_enabled, enable_autostart
-from src.core.platform_utils import IS_MACOS, mac_set_accessory_app, mac_is_accessibility_trusted
+from src.platforms import get_desktop
 from src.ui.popup_window import PopupWindow
 from src.ui.snipping_widget import SnippingWidget
 from src.ui.tray_icon import TrayIcon
@@ -82,8 +59,8 @@ class FastTranslateApp:
     def __init__(self):
         self.app = QApplication.instance() or QApplication(sys.argv)
         self.app.setQuitOnLastWindowClosed(False)
-        # macOS: menu-bar only app (no Dock icon / app switcher entry)
-        mac_set_accessory_app()
+        # Platform hook (e.g. macOS: menu-bar only app, no Dock icon)
+        get_desktop().prepare_app(self.app)
 
         # Single instance check via local named socket
         self.server_name = "FastTranslate_SingleInstance_Server_v2"
@@ -103,7 +80,7 @@ class FastTranslateApp:
         self._bind_signals()
 
         # Check and ensure autostart if configured
-        if config.get("autostart_with_windows", True) and not is_autostart_enabled():
+        if config.get("autostart", True) and not is_autostart_enabled():
             enable_autostart()
 
     def _check_single_instance(self) -> bool:
@@ -185,9 +162,10 @@ class FastTranslateApp:
         self.hotkeys.start()
         # Show toast notification that app is active
         try:
-            if IS_MACOS and not mac_is_accessibility_trusted():
-                log("[App] macOS Accessibility permission missing: hotkeys & copy simulation disabled")
-                self.tray.notify_permission_required()
+            missing = get_desktop().missing_permissions()
+            if missing:
+                log(f"[App] Missing OS permissions: {missing}")
+                self.tray.notify_permission_required(missing)
             else:
                 self.tray.notify_started()
         except Exception:

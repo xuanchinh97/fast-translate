@@ -2,7 +2,7 @@ from PySide6.QtCore import Qt, QPoint, QRect, Signal, QSize
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush, QPixmap, QCursor, QGuiApplication, QFont, QImage
 from PySide6.QtWidgets import QWidget
 from PIL import Image
-from src.core.platform_utils import IS_MACOS, UI_FONT_FAMILY, mac_activate_app, mac_configure_floating_window
+from src.platforms import get_desktop
 
 
 class SnippingWidget(QWidget):
@@ -27,42 +27,22 @@ class SnippingWidget(QWidget):
 
     def start_snipping(self):
         """Prepare screenshot background and display fullscreen across all monitors"""
-        screens = QGuiApplication.screens()
-        if not screens:
+        desktop = get_desktop()
+        # Which screen(s) to cover is platform specific (all monitors on Windows,
+        # the display under the cursor on macOS)
+        combined_geo, pixmap = desktop.grab_screen_for_snipping()
+        if combined_geo is None or pixmap is None:
             return
-
-        if IS_MACOS:
-            # macOS windows cannot span several displays ("Displays have separate Spaces"),
-            # so snip the display under the mouse cursor.
-            # Requires Screen Recording permission (otherwise only the wallpaper is captured).
-            screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
-            combined_geo = screen.geometry()
-            self._background_pixmap = screen.grabWindow(0)
-        else:
-            # Calculate bounding box of all screens and grab entire desktop
-            combined_geo = QRect()
-            for s in screens:
-                combined_geo = combined_geo.united(s.geometry())
-            primary_screen = QGuiApplication.primaryScreen()
-            self._background_pixmap = primary_screen.grabWindow(
-                0,
-                combined_geo.x(),
-                combined_geo.y(),
-                combined_geo.width(),
-                combined_geo.height()
-            )
+        self._background_pixmap = pixmap
 
         self.setGeometry(combined_geo)
         self._start_pos = None
         self._current_pos = None
         self._is_selecting = False
 
-        if IS_MACOS:
-            mac_activate_app()
+        desktop.activate_app()
         self.show()
-        if IS_MACOS:
-            # Cover menu bar, Dock and full-screen apps
-            mac_configure_floating_window(self, above_menu_bar=True)
+        desktop.configure_overlay(self)
         self.raise_()
         self.activateWindow()
 
@@ -108,7 +88,7 @@ class SnippingWidget(QWidget):
 
             # Draw size badge
             size_text = f"{rect.width()} × {rect.height()}"
-            painter.setFont(QFont(UI_FONT_FAMILY, 9, QFont.Weight.Bold))
+            painter.setFont(QFont(get_desktop().font_family, 9, QFont.Weight.Bold))
             painter.setPen(QColor(255, 255, 255))
             painter.setBrush(QColor(20, 20, 25, 200))
 

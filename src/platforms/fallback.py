@@ -1,0 +1,61 @@
+"""
+No-op backends for operating systems without a native implementation (e.g. Linux).
+The app still starts (tray menu, popup, manual clipboard translation) and the test
+suite / CI can run everywhere.
+"""
+from typing import Dict, List, Optional
+
+from PIL import Image
+
+from src.logger import log
+from src.platforms.base import (
+    AutostartBackend, DesktopBackend, HotkeyBackend, HotkeyCallback, InputBackend, OCRBackend,
+)
+
+
+class FallbackHotkeyBackend(HotkeyBackend):
+    def start(self, bindings: Dict[str, str], callback: HotkeyCallback) -> bool:
+        log("[Hotkey] Unsupported platform: global hotkeys disabled (use the tray menu)")
+        return False
+
+    def stop(self) -> None:
+        pass
+
+
+class FallbackInputBackend(InputBackend):
+    def send_copy_shortcut(self) -> None:
+        """Nothing to simulate: rely on whatever is already in the clipboard"""
+
+
+class FallbackOCRBackend(OCRBackend):
+    @property
+    def supported_langs(self) -> List[str]:
+        return []
+
+    def recognize_lines(self, image: Image.Image, lang: Optional[str] = None) -> List[str]:
+        return []
+
+
+class FallbackAutostartBackend(AutostartBackend):
+    def is_enabled(self) -> bool:
+        return False
+
+    def enable(self) -> bool:
+        return False
+
+    def disable(self) -> bool:
+        return True
+
+
+class FallbackDesktopBackend(DesktopBackend):
+    name = "fallback"
+    display_name = "hệ thống"
+    font_family = "Sans Serif"
+    font_stack = '"Noto Sans", "DejaVu Sans", sans-serif'
+
+
+HotkeyBackendImpl = FallbackHotkeyBackend
+InputBackendImpl = FallbackInputBackend
+OCRBackendImpl = FallbackOCRBackend
+AutostartBackendImpl = FallbackAutostartBackend
+DesktopBackendImpl = FallbackDesktopBackend
