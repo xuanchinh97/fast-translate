@@ -17,6 +17,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal, Qt
 from src import __version__
 from src.config import config
 from src.logger import log
+from src.core import net
 
 REPO = "xuanchinh97/fast-translate"
 LATEST_RELEASE_API = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -76,7 +77,7 @@ def fetch_latest_release() -> Optional[ReleaseInfo]:
         "User-Agent": f"FastTranslate/{__version__}",
     })
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT_SEC) as resp:
+        with net.urlopen(req, timeout=TIMEOUT_SEC) as resp:
             return parse_release(json.loads(resp.read().decode("utf-8")))
     except urllib.error.HTTPError as e:
         if e.code == 404:  # no release published yet

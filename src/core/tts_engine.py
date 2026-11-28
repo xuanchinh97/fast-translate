@@ -13,6 +13,7 @@ from PySide6.QtCore import QObject, Signal, QRunnable, QThreadPool
 from PySide6.QtTextToSpeech import QTextToSpeech
 
 from src.platforms import get_audio_backend
+from src.core import net
 
 
 def split_text_into_chunks(text: str, max_chars: int = 180) -> List[str]:
@@ -104,7 +105,7 @@ class TTSTask(QRunnable):
                     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
                 }
             )
-            with urllib.request.urlopen(req, timeout=5.0) as resp:
+            with net.urlopen(req, timeout=5.0) as resp:
                 audio_data = resp.read()
                 if audio_data:
                     with open(mp3_path, "wb") as f:

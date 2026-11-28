@@ -51,6 +51,15 @@ def run_smoke_test() -> int:
     check("ocr_languages", lambda: platforms.get_ocr_backend().supported_langs)
     check("autostart_query", lambda: platforms.get_autostart_backend().is_enabled())
 
+    def _tls():
+        # Offline check: HTTPS (translation, online TTS, update check) needs trusted CAs
+        from src.core import net
+        count = net.ca_certificate_count()
+        if count == 0:
+            raise RuntimeError("no CA certificates loaded: HTTPS requests would fail")
+        return {"ca_certificates": count}
+    check("tls_ca_bundle", _tls)
+
     if platforms.IS_MACOS:
         def _pyobjc():
             import AppKit, Foundation, Quartz, Vision, objc  # noqa: F401

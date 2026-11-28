@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Optional
 from functools import lru_cache
 from src.config import config
+from src.core import net
 
 
 @dataclass
@@ -36,7 +37,7 @@ class Translator:
                 "Accept": "*/*",
             }
         )
-        with urllib.request.urlopen(req, timeout=3.5) as response:
+        with net.urlopen(req, timeout=3.5) as response:
             content = response.read().decode("utf-8")
             data = json.loads(content)
             # Format can be: [["translated text", "detected_lang"]] or ["translated text"]
@@ -61,7 +62,7 @@ class Translator:
             url,
             headers={"User-Agent": "Mozilla/5.0"}
         )
-        with urllib.request.urlopen(req, timeout=6) as response:
+        with net.urlopen(req, timeout=6) as response:
             data = json.loads(response.read().decode("utf-8"))
             if "responseData" in data and "translatedText" in data["responseData"]:
                 return data["responseData"]["translatedText"], from_lang

@@ -39,6 +39,8 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 - `requirements.txt` dùng environment marker: `winocr`, `keyboard` chỉ cài trên Windows; `pyobjc-*` chỉ cài trên macOS.
 
 ### Fixed
+- Bản build (đặc biệt `.app` macOS): HTTPS dùng bộ CA của `certifi` đóng gói kèm app (`src/core/net.py`) thay vì đường dẫn chứng chỉ của máy build, tránh lỗi `CERTIFICATE_VERIFY_FAILED` khi dịch, đọc to online và kiểm tra cập nhật. Nếu người dùng đặt `SSL_CERT_FILE`/`SSL_CERT_DIR` thì vẫn dùng giá trị đó. Smoke test kiểm tra thêm việc nạp chứng chỉ CA.
+- Test widget không gọi mạng nữa và hủy popup trên luồng giao diện (sửa lỗi segfault ngẫu nhiên trên macOS CI).
 - macOS: log `Backend MacHotkeyBackend started` giờ báo đúng kết quả thật: `start()` chờ thread tạo event tap xong và trả về `False` khi `CGEventTapCreate` thất bại (thiếu quyền Accessibility).
 - CI Ubuntu: cài thêm `libpulse0` (thư viện mà `PySide6.QtTextToSpeech` cần). Bỏ qua test giọng đọc offline trên OS không có giọng hệ thống.
 

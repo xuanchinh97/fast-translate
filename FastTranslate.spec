@@ -13,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 IS_MAC = sys.platform == "darwin"
 IS_WIN = sys.platform == "win32"
@@ -28,6 +28,8 @@ BUNDLE_ID = "com.fasttranslate.app"
 datas = [
     ('assets', 'assets'),
 ]
+# certifi's cacert.pem: HTTPS verification in the frozen app (see src/core/net.py)
+datas += collect_data_files('certifi')
 
 hiddenimports = [
     'PySide6.QtCore',
@@ -43,6 +45,7 @@ hiddenimports = [
     'PIL.ImageOps',
     'PIL.ImageEnhance',
     'pyperclip',
+    'certifi',
     'deep_translator',
     'bs4',
     'urllib.request',

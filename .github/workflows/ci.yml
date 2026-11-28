@@ -51,7 +51,7 @@ jobs:
 
       # Required: pure logic, backend contracts, facades, real-OS smoke tests
       - name: Unit & contract tests
-        run: python -X faulthandler -m unittest tests.test_platform tests.test_backends tests.test_text_extractor tests.test_audio tests.test_settings_dialog tests.test_popup_editable tests.test_tts_and_swap tests.test_packaging tests.test_update_checker tests.test_release_notes -v
+        run: python -X faulthandler -m unittest tests.test_platform tests.test_backends tests.test_text_extractor tests.test_audio tests.test_settings_dialog tests.test_popup_editable tests.test_tts_and_swap tests.test_packaging tests.test_net tests.test_update_checker tests.test_release_notes -v
 
       # Informational: depends on internet (translation API) and OCR language packs of the runner.
       # continue-on-error keeps the job green; check the step's own result (✗) and the

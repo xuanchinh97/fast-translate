@@ -4,6 +4,7 @@ deep-translator>=1.11.4
 pynput>=1.8.0
 Pillow>=10.1.0
 pyperclip>=1.9.0
+certifi>=2024.2.2      # CA bundle for HTTPS in frozen builds (src/core/net.py)
 
 # --- Packaging (PyInstaller standalone build) ---
 pyinstaller>=6.0.0
