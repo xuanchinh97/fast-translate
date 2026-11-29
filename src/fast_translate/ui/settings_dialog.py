@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -14,6 +14,12 @@ from PySide6.QtWidgets import (
 
 from fast_translate.config import config
 from fast_translate.core.autostart import is_autostart_enabled, set_autostart
+from fast_translate.core.translation import ProviderError
+from fast_translate.core.translation.deepl import DeepLProvider
+from fast_translate.core.translation.google_web import GoogleWebProvider
+from fast_translate.core.translation.libretranslate import LibreTranslateProvider
+from fast_translate.core.translation.mymemory import MyMemoryProvider
+from fast_translate.core.translator import translator
 from fast_translate.platforms import IS_MACOS, get_desktop
 from fast_translate.ui.styles import DARK_THEME
 
@@ -37,6 +43,74 @@ def modifiers_from_qt(mods, is_macos: bool = IS_MACOS) -> list:
     if mods & meta_flag:
         result.append(meta_name)
     return result
+
+
+# --------------------------------------------------------------------------- translation services
+PROVIDER_CHOICES = [
+    ("google_web", "Google Translate (web) · miễn phí"),
+    ("mymemory", "MyMemory · miễn phí, giới hạn/ngày"),
+    ("deepl", "DeepL · cần API key"),
+    ("libretranslate", "LibreTranslate · server riêng"),
+]
+# Services that work without any setup: used as automatic fallbacks
+KEYLESS_FALLBACKS = ("google_web", "mymemory")
+DEEPL_SIGNUP_URL = "https://www.deepl.com/pro-api"
+
+
+def fallbacks_for(primary: str, enabled: bool) -> list:
+    """Fallback chain written to config: the key-less services other than the primary one"""
+    return [p for p in KEYLESS_FALLBACKS if p != primary] if enabled else []
+
+
+def build_provider(provider_id: str, deepl_key: str = "", libre_url: str = "", libre_key: str = ""):
+    """A provider configured with the values typed in the dialog (not yet saved)"""
+    if provider_id == "deepl":
+        return DeepLProvider(api_key=deepl_key)
+    if provider_id == "libretranslate":
+        return LibreTranslateProvider(url=libre_url, api_key=libre_key)
+    if provider_id == "mymemory":
+        return MyMemoryProvider()
+    return GoogleWebProvider()
+
+
+def setup_problem(provider) -> str:
+    """Why this provider cannot be used yet, or "" when it is ready"""
+    if provider.is_configured():
+        return ""
+    if provider.id == "deepl":
+        return "Nhập DeepL API key để dùng DeepL."
+    if provider.id == "libretranslate":
+        return "Nhập địa chỉ server LibreTranslate (ví dụ http://localhost:5000)."
+    return "Dịch vụ chưa được cấu hình."
+
+
+class _ProviderTestSignals(QObject):
+    done = Signal(bool, str)
+
+
+class _ProviderTestTask(QRunnable):
+    """Translate a sample sentence with one provider, off the GUI thread"""
+
+    SAMPLE = "Hello, how are you?"
+
+    def __init__(self, provider, target_lang: str):
+        super().__init__()
+        self.provider = provider
+        self.target_lang = target_lang
+        self.signals = _ProviderTestSignals()
+
+    def run(self):
+        try:
+            translated, _ = self.provider.translate(self.SAMPLE, "en", self.target_lang)
+            ok, message = True, f"✓ {self.provider.name}: “{translated}”"
+        except ProviderError as e:
+            ok, message = False, f"✗ {self.provider.name}: {e}"
+        except Exception as e:
+            ok, message = False, f"✗ {self.provider.name}: {e!r}"
+        try:
+            self.signals.done.emit(ok, message)
+        except RuntimeError:  # dialog closed meanwhile
+            pass
 
 
 class HotkeyEdit(QLineEdit):
@@ -168,7 +242,7 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Cài đặt FastTranslate")
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.WindowCloseButtonHint)
-        self.resize(440, 480)
+        self.resize(460, 640)
         self.setStyleSheet(
             DARK_THEME
             + """
@@ -310,7 +384,10 @@ class SettingsDialog(QDialog):
 
         layout.addWidget(lang_group)
 
-        # --- Section 3: Tùy chọn hệ thống ---
+        # --- Section 3: Dịch vụ dịch ---
+        layout.addWidget(self._build_provider_group())
+
+        # --- Section 4: Tùy chọn hệ thống ---
         sys_group = QGroupBox("TÙY CHỌN HỆ THỐNG")
         sys_layout = QVBoxLayout(sys_group)
         sys_layout.setSpacing(8)
@@ -356,6 +433,107 @@ class SettingsDialog(QDialog):
         btn_bar.addWidget(self.btn_save)
         layout.addLayout(btn_bar)
 
+    # ------------------------------------------------------------- translation services
+    def _build_provider_group(self) -> QGroupBox:
+        group = QGroupBox("DỊCH VỤ DỊCH")
+        box = QVBoxLayout(group)
+        box.setSpacing(8)
+
+        row = QHBoxLayout()
+        lbl = QLabel("Dịch vụ chính:")
+        lbl.setStyleSheet("color: #d1d5db; font-size: 12px;")
+        self.combo_provider = QComboBox()
+        for provider_id, label in PROVIDER_CHOICES:
+            self.combo_provider.addItem(label, provider_id)
+        row.addWidget(lbl)
+        row.addStretch()
+        row.addWidget(self.combo_provider)
+        box.addLayout(row)
+
+        self.edit_deepl_key = self._line_edit("DeepL API key (key gói Free kết thúc bằng :fx)", secret=True)
+        self.edit_deepl_key.setText(config.get("deepl_api_key", ""))
+        self.lbl_deepl_help = QLabel(f'<a href="{DEEPL_SIGNUP_URL}" style="color:#60a5fa;">Lấy API key miễn phí</a>')
+        self.lbl_deepl_help.setOpenExternalLinks(True)
+        self.lbl_deepl_help.setStyleSheet("font-size: 10px;")
+        self.edit_libre_url = self._line_edit("Địa chỉ server, ví dụ http://localhost:5000")
+        self.edit_libre_url.setText(config.get("libretranslate_url", ""))
+        self.edit_libre_key = self._line_edit("API key (nếu server yêu cầu)", secret=True)
+        self.edit_libre_key.setText(config.get("libretranslate_api_key", ""))
+        for widget in (self.edit_deepl_key, self.lbl_deepl_help, self.edit_libre_url, self.edit_libre_key):
+            box.addWidget(widget)
+
+        self.chk_fallback = QCheckBox("Tự chuyển sang dịch vụ miễn phí khác khi dịch vụ chính lỗi")
+        self.chk_fallback.setChecked(bool(config.get("translation_fallbacks", ["mymemory"])))
+        box.addWidget(self.chk_fallback)
+
+        test_row = QHBoxLayout()
+        self.btn_test_provider = QPushButton("Kiểm tra")
+        self.btn_test_provider.setObjectName("SmallActionButton")
+        self.btn_test_provider.clicked.connect(self._test_provider)
+        self.lbl_provider_status = QLabel("")
+        self.lbl_provider_status.setWordWrap(True)
+        self.lbl_provider_status.setStyleSheet("color: #a1a1aa; font-size: 11px;")
+        test_row.addWidget(self.btn_test_provider)
+        test_row.addWidget(self.lbl_provider_status, 1)
+        box.addLayout(test_row)
+
+        self.combo_provider.currentIndexChanged.connect(self._on_provider_changed)
+        self._select_combo_data(self.combo_provider, config.get("translation_provider", "google_web"))
+        self._on_provider_changed()
+        return group
+
+    def _line_edit(self, placeholder: str, secret: bool = False) -> QLineEdit:
+        edit = QLineEdit()
+        edit.setPlaceholderText(placeholder)
+        if secret:
+            edit.setEchoMode(QLineEdit.EchoMode.PasswordEchoOnEdit)
+        edit.setStyleSheet(
+            "QLineEdit { background-color: #24242e; border: 1px solid #3d3d4e; border-radius: 6px;"
+            " color: #f1f5f9; padding: 5px 8px; font-size: 11px; }"
+        )
+        return edit
+
+    def selected_provider_id(self) -> str:
+        return self.combo_provider.currentData() or "google_web"
+
+    def _current_provider(self):
+        return build_provider(
+            self.selected_provider_id(),
+            deepl_key=self.edit_deepl_key.text(),
+            libre_url=self.edit_libre_url.text(),
+            libre_key=self.edit_libre_key.text(),
+        )
+
+    def _on_provider_changed(self, *_):
+        provider_id = self.selected_provider_id()
+        is_deepl, is_libre = provider_id == "deepl", provider_id == "libretranslate"
+        self.edit_deepl_key.setVisible(is_deepl)
+        self.lbl_deepl_help.setVisible(is_deepl)
+        self.edit_libre_url.setVisible(is_libre)
+        self.edit_libre_key.setVisible(is_libre)
+        self._set_provider_status("", ok=None)
+
+    def _set_provider_status(self, text: str, ok):
+        color = {True: "#4ade80", False: "#f87171"}.get(ok, "#a1a1aa")
+        self.lbl_provider_status.setStyleSheet(f"color: {color}; font-size: 11px;")
+        self.lbl_provider_status.setText(text)
+
+    def _test_provider(self):
+        provider = self._current_provider()
+        problem = setup_problem(provider)
+        if problem:
+            self._set_provider_status(problem, ok=False)
+            return
+        self.btn_test_provider.setEnabled(False)
+        self._set_provider_status("Đang thử dịch...", ok=None)
+        self._provider_test_task = _ProviderTestTask(provider, self.combo_tgt.currentData() or "vi")
+        self._provider_test_task.signals.done.connect(self._on_provider_tested, Qt.ConnectionType.QueuedConnection)
+        QThreadPool.globalInstance().start(self._provider_test_task)
+
+    def _on_provider_tested(self, ok: bool, message: str):
+        self.btn_test_provider.setEnabled(True)
+        self._set_provider_status(message, ok=ok)
+
     def _select_combo_data(self, combo: QComboBox, data_val: str):
         for i in range(combo.count()):
             if combo.itemData(i) == data_val:
@@ -372,9 +550,15 @@ class SettingsDialog(QDialog):
         self.chk_updates.setChecked(True)
         self.chk_autoclose.setChecked(True)
         self.chk_clipboard.setChecked(True)
+        self._select_combo_data(self.combo_provider, "google_web")
+        self.chk_fallback.setChecked(True)
 
     def _save_settings(self):
         """Lưu toàn bộ cài đặt vào config.json và áp dụng ngay"""
+        problem = setup_problem(self._current_provider())
+        if problem:  # e.g. DeepL chosen without a key: keep the dialog open
+            self._set_provider_status(problem, ok=False)
+            return
         hk_text = self.edit_hk_text.get_hotkey() or "alt+d"
         hk_ocr = self.edit_hk_ocr.get_hotkey() or "alt+shift+d"
         src_lang = self.combo_src.currentData()
@@ -391,6 +575,13 @@ class SettingsDialog(QDialog):
         config.set("check_updates", self.chk_updates.isChecked())
         config.set("auto_close_on_focus_loss", autoclose_val)
         config.set("restore_clipboard", clipboard_val)
+        provider_id = self.selected_provider_id()
+        config.set("translation_provider", provider_id)
+        config.set("translation_fallbacks", fallbacks_for(provider_id, self.chk_fallback.isChecked()))
+        config.set("deepl_api_key", self.edit_deepl_key.text().strip())
+        config.set("libretranslate_url", self.edit_libre_url.text().strip())
+        config.set("libretranslate_api_key", self.edit_libre_key.text().strip())
+        translator.clear_cache()  # the new service applies to the next translation
 
         # Cập nhật registry / startup shortcut
         set_autostart(autostart_val)

@@ -33,8 +33,13 @@ class DeepLProvider(TranslationProvider):
     name = "DeepL"
     needs_setup = True
 
+    def __init__(self, api_key: str | None = None):
+        """`api_key` overrides the saved setting (used by Settings › Test before saving)"""
+        self._api_key = api_key
+
     def _key(self) -> str:
-        return (config.get("deepl_api_key") or "").strip()
+        key = self._api_key if self._api_key is not None else config.get("deepl_api_key")
+        return (key or "").strip()
 
     def is_configured(self) -> bool:
         return bool(self._key())

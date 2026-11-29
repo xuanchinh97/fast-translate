@@ -12,6 +12,7 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 - Tài liệu cho cộng đồng: `README.md` tiếng Anh + `README.vi.md`, `CONTRIBUTING.md`, `SECURITY.md` (kèm danh sách dữ liệu gửi qua mạng), `CODE_OF_CONDUCT.md`; mẫu issue/PR; Dependabot.
 - Menu khay hiện số phiên bản.
 - **Chọn dịch vụ dịch** (`fast_translate/core/translation/`): Google (web), MyMemory, **DeepL** (API chính thức, cần key) và **LibreTranslate** (mã nguồn mở, tự host được). Cấu hình qua `translation_provider`, `translation_fallbacks`, `deepl_api_key`, `libretranslate_url`, `libretranslate_api_key`; dịch vụ lỗi thì tự chuyển sang dịch vụ tiếp theo, dịch vụ chưa cấu hình được bỏ qua. Bản dịch cho biết dịch vụ nào đã dịch (`TranslationResult.provider`).
+- **Cài đặt › Dịch vụ dịch**: chọn dịch vụ chính, nhập DeepL API key hoặc server LibreTranslate, bật/tắt tự chuyển sang dịch vụ miễn phí khi lỗi, nút **Kiểm tra** dịch thử bằng giá trị chưa lưu. Không cho lưu khi dịch vụ chọn còn thiếu key/URL; lưu xong áp dụng ngay, không cần khởi động lại.
 - Lệnh `fast-translate` / `python -m fast_translate` sau khi `pip install -e .`.
 
 ### Changed
@@ -21,6 +22,9 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 - Import không còn tác dụng phụ (cấu hình, OCR, TTS được khởi tạo ở lần dùng đầu).
 - Test chia `tests/unit` / `tests/integration`, chạy bằng pytest; CI chạy thêm `ruff`.
 - `docs/DEVELOPMENT_GUIDE.md` gộp vào `CONTRIBUTING.md`.
+
+### Fixed
+- Test chạy với thư mục home tạm: không còn đọc/ghi đè `~/.fast_translate/config.json` thật của người chạy test.
 
 ### Removed
 - Dependency không dùng: `pynput`, `deep-translator` (và `bs4` trong spec).

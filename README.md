@@ -63,7 +63,7 @@ FastTranslate tells you when a new version is available (you can turn this off i
 
 ## Translation services
 
-FastTranslate tries one service and falls back to the next if it fails. Set them in `~/.fast_translate/config.json`:
+FastTranslate tries one service and falls back to the free ones if it fails. Choose it in **Settings › Translation service**; the **Test** button checks your key or server before you save.
 
 | `translation_provider` / `translation_fallbacks` | Needs | Notes |
 | :--- | :--- | :--- |
@@ -72,16 +72,9 @@ FastTranslate tries one service and falls back to the next if it fails. Set them
 | `deepl` | `deepl_api_key` | Official API; the free plan includes 500,000 characters/month |
 | `libretranslate` | `libretranslate_url` (+ `libretranslate_api_key`) | Open source, can be self-hosted for full privacy |
 
-```json
-{
-  "translation_provider": "deepl",
-  "translation_fallbacks": ["google_web", "mymemory"],
-  "deepl_api_key": "your-key:fx"
-}
-```
-
-Restart FastTranslate after editing the file. A provider that is not set up (no key / URL) is skipped.
-API keys are stored in plain text in that file.
+Advanced: the same settings live in `~/.fast_translate/config.json` (`translation_provider`, `translation_fallbacks`,
+`deepl_api_key`, `libretranslate_url`, `libretranslate_api_key`), e.g. to pick a custom fallback order; restart the app
+after editing the file. A service that is not set up (no key / URL) is skipped. API keys are stored in plain text there.
 
 ## Privacy
 
@@ -93,7 +86,6 @@ The update check only asks GitHub for the latest release. Full list: [SECURITY.m
 
 - The default translation service is an **unofficial** Google Translate web endpoint: free, but it may change or be
   rate-limited. MyMemory is the fallback; DeepL or a self-hosted LibreTranslate can be used instead (see above).
-  Choosing the service in the Settings window is planned.
 - macOS builds are for **Apple Silicon** only for now.
 - Installers are **unsigned** (see Download).
 

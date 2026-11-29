@@ -63,7 +63,7 @@ FastTranslate sẽ báo khi có phiên bản mới (có thể tắt trong Cài �
 
 ## Dịch vụ dịch
 
-FastTranslate thử một dịch vụ, nếu lỗi thì chuyển sang dịch vụ tiếp theo. Cấu hình trong `~/.fast_translate/config.json`:
+FastTranslate thử một dịch vụ, nếu lỗi thì chuyển sang các dịch vụ miễn phí khác. Chọn trong **Cài đặt › Dịch vụ dịch**; nút **Kiểm tra** thử key hoặc server trước khi lưu.
 
 | `translation_provider` / `translation_fallbacks` | Cần | Ghi chú |
 | :--- | :--- | :--- |
@@ -72,16 +72,9 @@ FastTranslate thử một dịch vụ, nếu lỗi thì chuyển sang dịch v�
 | `deepl` | `deepl_api_key` | API chính thức; gói miễn phí 500.000 ký tự/tháng |
 | `libretranslate` | `libretranslate_url` (+ `libretranslate_api_key`) | Mã nguồn mở, tự host được để giữ riêng tư hoàn toàn |
 
-```json
-{
-  "translation_provider": "deepl",
-  "translation_fallbacks": ["google_web", "mymemory"],
-  "deepl_api_key": "key-cua-ban:fx"
-}
-```
-
-Khởi động lại FastTranslate sau khi sửa file. Dịch vụ chưa cấu hình (thiếu key / URL) sẽ được bỏ qua.
-API key được lưu dạng văn bản thường trong file này.
+Nâng cao: các thiết lập này nằm trong `~/.fast_translate/config.json` (`translation_provider`, `translation_fallbacks`,
+`deepl_api_key`, `libretranslate_url`, `libretranslate_api_key`), ví dụ để tự đặt thứ tự dự phòng; sửa file xong cần khởi động
+lại app. Dịch vụ chưa cấu hình (thiếu key / URL) sẽ được bỏ qua. API key được lưu dạng văn bản thường trong file này.
 
 ## Quyền riêng tư
 
@@ -93,7 +86,6 @@ Kiểm tra cập nhật chỉ hỏi GitHub phiên bản mới nhất. Danh sách
 
 - Dịch vụ mặc định là địa chỉ web **không chính thức** của Google Translate: miễn phí nhưng có thể thay đổi hoặc bị giới hạn.
   MyMemory làm dự phòng; có thể dùng DeepL hoặc LibreTranslate tự host thay thế (xem trên).
-  Dự kiến sẽ cho chọn dịch vụ ngay trong cửa sổ Cài đặt.
 - Bản macOS hiện chỉ dành cho **Apple Silicon**.
 - Bản cài **chưa ký số** (xem mục Tải về).
 

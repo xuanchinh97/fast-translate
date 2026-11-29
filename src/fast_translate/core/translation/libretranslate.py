@@ -16,8 +16,18 @@ class LibreTranslateProvider(TranslationProvider):
     name = "LibreTranslate"
     needs_setup = True
 
+    def __init__(self, url: str | None = None, api_key: str | None = None):
+        """Arguments override the saved settings (used by Settings › Test before saving)"""
+        self._url_override = url
+        self._key_override = api_key
+
     def _url(self) -> str:
-        return (config.get("libretranslate_url") or "").strip().rstrip("/")
+        url = self._url_override if self._url_override is not None else config.get("libretranslate_url")
+        return (url or "").strip().rstrip("/")
+
+    def _api_key(self) -> str:
+        key = self._key_override if self._key_override is not None else config.get("libretranslate_api_key")
+        return (key or "").strip()
 
     def is_configured(self) -> bool:
         return bool(self._url())
@@ -26,8 +36,8 @@ class LibreTranslateProvider(TranslationProvider):
         base = self._url()
         if not base:
             raise ProviderError("no LibreTranslate server URL")
-        payload = {"q": text, "source": src or "auto", "target": tgt, "format": "text"}
-        api_key = (config.get("libretranslate_api_key") or "").strip()
+        payload = {"q": text, "source": base_code(src or "auto"), "target": base_code(tgt), "format": "text"}
+        api_key = self._api_key()
         if api_key:
             payload["api_key"] = api_key
         req = urllib.request.Request(
@@ -42,6 +52,11 @@ class LibreTranslateProvider(TranslationProvider):
         except Exception as e:
             raise ProviderError(str(e)) from e
         return parse_response(data, src)
+
+
+def base_code(lang: str) -> str:
+    """LibreTranslate uses plain ISO-639-1 codes: "zh-cn" -> "zh" """
+    return lang if lang == "auto" else lang.split("-")[0].lower()
 
 
 def parse_response(data: dict, src: str) -> tuple[str, str]:
