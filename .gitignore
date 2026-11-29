@@ -40,6 +40,7 @@ app.log
 # Temporary debug images & evidence dumps
 *.png
 !assets/*.png
+!docs/images/*.png
 *.jpg
 *.jpeg
 *.bmp
@@ -62,3 +63,6 @@ $RECYCLE.BIN/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Local tools & indexes
+.codegraph/

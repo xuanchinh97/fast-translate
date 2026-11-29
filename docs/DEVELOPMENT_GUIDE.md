@@ -7,9 +7,9 @@ Hướng dẫn phát triển, quy chuẩn mã nguồn, quy trình Git Flow và k
 ## 1. Thiết lập môi trường phát triển (Local Setup)
 
 ### Yêu cầu tiên quyết
-- **Hệ điều hành**: Windows 10 (1903 trở lên) hoặc Windows 11 (yêu cầu để sử dụng Windows Media OCR).
+- **Hệ điều hành**: Windows 10 (1903 trở lên) / Windows 11 (Windows Media OCR), hoặc macOS 12 Monterey trở lên (Apple Vision OCR).
 - **Python**: Phiên bản 3.10 trở lên (khuyến nghị 3.11 - 3.14).
-- **Git**: Đã cài đặt Git for Windows.
+- **Git**: Git for Windows / Git trên macOS (Xcode Command Line Tools hoặc Homebrew).
 
 ### Các bước cài đặt
 ```powershell
@@ -25,6 +25,25 @@ python -m venv .venv
 # 4. Cài đặt các thư viện phụ thuộc
 pip install -r requirements.txt
 ```
+
+### macOS
+```bash
+scripts/macos/setup.sh    # tạo .venv và cài thư viện (pyobjc tự cài nhờ environment marker)
+scripts/macos/run_debug.sh # chạy có log trên terminal
+```
+Cấp quyền **Accessibility**, **Input Monitoring**, **Screen Recording** cho Terminal trước khi thử phím tắt / OCR.
+
+### Mã nguồn đa nền tảng
+- **Chỉ `src/platforms/` được biết đang chạy trên OS nào.** `src/core`, `src/ui`, `src/main.py` không có `if IS_MACOS` / `sys.platform`; chúng gọi `get_desktop()`, `get_ocr_backend()`... từ `src.platforms`.
+- Mỗi tính năng phụ thuộc OS là một interface trong `src/platforms/base.py`. Mỗi backend (`windows/`, `macos/`, `fallback.py`) export đúng các tên trong `BACKEND_EXPORTS`.
+- Import thư viện riêng của OS (`ctypes.windll`, `winreg`, `winocr`, `keyboard`, `Quartz`, `Vision`, `AppKit`, `objc`) **bên trong method**, constructor không gọi API hệ điều hành ⇒ module của mọi OS import được ở mọi nơi.
+- `tests/test_backends.py` kiểm tra trên **mọi OS** rằng mọi backend cài đủ interface (thiếu method là test fail, kể cả khi bạn đang code trên OS kia).
+
+**Thêm một tính năng phụ thuộc OS mới:**
+1. Thêm interface (ABC) vào `src/platforms/base.py` và tên export vào `BACKEND_EXPORTS`.
+2. Cài đặt trong `windows/`, `macos/` và `fallback.py`; export trong `__init__.py` của từng backend.
+3. Thêm factory `get_xxx_backend()` trong `src/platforms/__init__.py`, gọi từ `src/core`.
+4. Test logic thuần trong `tests/test_platform.py`.
 
 ---
 
@@ -77,7 +96,7 @@ git commit -m "docs: add architecture and troubleshooting guides"
 ### Chế độ Debug (Có cửa sổ log trực quan)
 Chạy bằng file batch:
 ```powershell
-.\run_debug.bat
+scripts\windows\run_debug.bat
 ```
 Hoặc qua Python trực tiếp:
 ```powershell
@@ -86,7 +105,7 @@ Hoặc qua Python trực tiếp:
 
 ### Chế độ chạy ngầm (Silent mode)
 ```powershell
-wscript fast_translate.vbs
+wscript scripts\windows\run_hidden.vbs
 ```
 
 ---
@@ -107,6 +126,25 @@ Trước khi commit hoặc merge code, luôn chạy bộ kiểm thử để đ�
 
 # Chạy test module dịch thuật
 .\.venv\Scripts\python -m unittest tests/test_translator.py -v
+```
+
+---
+
+### Đóng gói (PyInstaller)
+- `FastTranslate.spec` dùng chung: trên Windows build ra một file `.exe`; trên macOS build kiểu onedir rồi bọc thành `.app` qua `BUNDLE`, kèm `Info.plist`, icon `.icns` sinh từ `assets/icon.png` và entitlements trong `packaging/macos/`.
+- Thêm một module chỉ được import lúc chạy (lazy import, `importlib`) thì phải khai báo trong `hiddenimports` của spec. Nếu quên, CI sẽ báo lỗi ở bước `--smoke-test`.
+- `python src/main.py --smoke-test` (hoặc chạy file thực thi đã build kèm `--smoke-test`) kiểm tra việc import và khởi tạo mọi backend và widget mà không hiện giao diện. Kết quả ghi ra `$FASTTRANSLATE_SMOKE_REPORT` nếu biến này được đặt, ngược lại in ra stdout.
+
+### CI (GitHub Actions)
+File `.github/workflows/ci.yml` chạy trên **Windows, macOS và Ubuntu** cho mỗi push / pull request:
+- **build-windows** chạy đúng các script dành cho lập trình viên: `scripts\windows\setup.bat`, rồi `build.bat`. Sau đó mở app qua `run.bat` và `run_hidden.vbs`, chờ `app.log` ghi `Entering main Qt event loop` để chắc các script tìm đúng thư mục gốc.
+- **build-macos / build-windows**: build `.app`/`.dmg` và `.exe`, chạy `--smoke-test` trên chính bản build, rồi tải lên artifact.
+- **Unit & contract tests** (bắt buộc pass): `python -m unittest tests.test_platform tests.test_backends -v`
+- **Integration tests** (chỉ tham khảo, không chặn merge): OCR thật + gọi API dịch qua internet.
+
+Chạy giống CI ở máy local:
+```bash
+QT_QPA_PLATFORM=offscreen python -m unittest tests.test_platform tests.test_backends -v
 ```
 
 ---

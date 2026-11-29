@@ -1,0 +1,10 @@
+# Normalise line endings so Windows and macOS checkouts don't show every file as modified
+* text=auto
+*.py   text eol=lf
+*.sh   text eol=lf
+*.bat  text eol=crlf
+*.vbs  text eol=crlf
+*.spec text eol=lf
+*.png  binary
+*.ico  binary
+*.icns binary

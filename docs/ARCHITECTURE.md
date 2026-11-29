@@ -6,11 +6,38 @@ Tài liệu thiết kế kiến trúc hệ thống, các luồng dữ liệu (Da
 
 ## 1. Tổng quan hệ thống
 
-FastTranslate là ứng dụng desktop chạy ngầm trên Windows, được xây dựng dựa trên:
+FastTranslate là ứng dụng desktop chạy ngầm trên Windows và macOS, được xây dựng dựa trên:
 - **PySide6 (Qt 6 for Python)**: Quản lý vòng đời ứng dụng, hệ thống sự kiện (Signals & Slots), giao diện Popup, Snipping Tool và System Tray Icon.
 - **Windows Media OCR (`winocr`)**: Nhận diện chữ trực tiếp thông qua UWP/WinRT OCR API tích hợp sẵn trong Windows 10/11 (nhanh, offline, không cần cài Tesseract).
 - **Google Translate / DeepL Engine (`deep-translator`)**: Dịch văn bản từ ngôn ngữ nguồn sang Tiếng Việt.
 - **Windows User32 API (`RegisterHotKey` / `pynput`)**: Lắng nghe phím tắt toàn cục (Global Hotkeys) với độ trễ thấp và không xung đột phím.
+- **macOS (PyObjC)**: Quartz `CGEventTap` (phím tắt toàn cục + giả lập `⌘C`), Apple Vision `VNRecognizeTextRequest` (OCR offline), AppKit (ứng dụng thanh menu, window level), LaunchAgent (autostart).
+
+### Lớp trừu tượng nền tảng
+
+Ứng dụng chia 3 tầng; **chỉ `src/platforms/` được phép biết đang chạy trên OS nào**:
+
+```text
+src/ui, src/main.py     ── giao diện, điều phối (không có if/else theo OS)
+        │
+src/core/*              ── facade dùng chung: debounce phím tắt, đọc clipboard, unwrap dòng OCR...
+        │  gọi qua interface
+src/platforms/base.py   ── HotkeyBackend · InputBackend · OCRBackend · AutostartBackend · DesktopBackend (ABC)
+        │  factory chọn theo sys.platform (src/platforms/__init__.py)
+        ├── windows/    ── hotkey · input · ocr · autostart · desktop
+        ├── macos/      ── hotkey · input · ocr · autostart · desktop
+        └── fallback.py ── no-op (Linux / CI)
+```
+
+| Interface | Windows | macOS |
+| :--- | :--- | :--- |
+| `HotkeyBackend` | `RegisterHotKey` trên HWND + `keyboard` hook | `CGEventTap` trên thread riêng (CFRunLoop), match theo keycode, nuốt sự kiện đã khớp |
+| `InputBackend` | `keybd_event` Ctrl+C | `CGEventPost` ⌘C |
+| `OCRBackend` | Windows Media OCR (`winocr`) | Apple Vision (`VNRecognizeTextRequest`) |
+| `AutostartBackend` | Registry Run key | `~/Library/LaunchAgents/com.fasttranslate.app.plist` |
+| `DesktopBackend` | Font Segoe UI, icon `.ico`, overlay phủ mọi màn hình | Font hệ thống, ẩn Dock, NSWindow level, overlay theo màn hình chứa con trỏ, kiểm tra quyền |
+
+Backend có thể gọi callback phím tắt từ thread khác; `core.HotkeyListener` chuyển về Qt main thread bằng queued signal rồi mới debounce và phát `text_hotkey_triggered` / `ocr_hotkey_triggered`.
 
 ---
 
@@ -27,26 +54,43 @@ fast-translate/
 │   └── TROUBLESHOOTING.md  # Cẩm nang xử lý sự cố & các lỗi thường gặp
 ├── src/                    # Mã nguồn chính
 │   ├── core/               # Tầng xử lý logic cốt lõi
-│   │   ├── autostart.py    # Quản lý khởi động cùng Windows (Startup shortcut/registry)
-│   │   ├── hotkey_listener.py # Lắng nghe phím tắt toàn cục qua Windows Message Loop
-│   │   ├── ocr_engine.py   # Wrapper nhận diện chữ qua Windows Media OCR
-│   │   ├── text_extractor.py # Trích xuất chữ bôi đen qua Clipboard giả lập
-│   │   └── translator.py   # Wrapper gọi engine dịch thuật
+│   │   ├── autostart.py    # Facade bật/tắt khởi động cùng hệ thống
+│   │   ├── hotkey_listener.py # Facade phím tắt: chuyển thread + debounce + Qt signals
+│   │   ├── ocr_engine.py   # Facade OCR: load ảnh + gộp dòng
+│   │   ├── text_extractor.py # Trích xuất chữ bôi đen: phím copy → copy dự phòng → theo dõi bộ đếm clipboard
+│   │   ├── translator.py   # Wrapper gọi engine dịch thuật
+│   │   ├── tts_engine.py   # Đọc to: chia đoạn, cache mp3, phát qua AudioBackend
+│   │   └── update_checker.py # Kiểm tra GitHub Releases và thông báo bản mới
 │   ├── ui/                 # Tầng hiển thị giao diện người dùng
 │   │   ├── popup_window.py # Cửa sổ Popup hiển thị bản dịch (Dark mode, auto-positioning)
 │   │   ├── snipping_widget.py # Màn hình overlay kéo chọn vùng màn hình
 │   │   ├── styles.py       # Hằng số màu sắc, font chữ và stylesheet QSS
+│   │   ├── settings_dialog.py # Hộp thoại cài đặt (ghi phím tắt, ngôn ngữ, tự khởi động, cập nhật)
 │   │   └── tray_icon.py    # Icon khay hệ thống và menu ngữ cảnh
+│   ├── platforms/          # Lớp trừu tượng nền tảng (xem mục "Lớp trừu tượng nền tảng")
+│   │   ├── base.py         # Interfaces (ABC)
+│   │   ├── windows/        # Backend Windows
+│   │   ├── macos/          # Backend macOS
+│   │   └── fallback.py     # Backend no-op cho OS chưa hỗ trợ
+│   ├── __init__.py         # __version__: số phiên bản duy nhất của ứng dụng
+│   ├── selftest.py         # --smoke-test: tự kiểm tra bản đã đóng gói
+│   ├── logger.py           # Ghi log ra app.log
 │   ├── config.py           # Quản lý cấu hình (đọc/ghi ~/.fast_translate/config.json)
 │   └── main.py             # Entrypoint khởi tạo QApplication, kết nối Signals & Slots
 ├── tests/                  # Kiểm thử tự động
 │   ├── test_evidence.py    # Test tích hợp xác minh tính năng (Evidence tests)
 │   ├── test_ocr.py         # Test OCR nhận diện chữ
+│   ├── test_platform.py    # Test logic thuần của từng backend (chạy trên mọi OS)
+│   ├── test_backends.py    # Contract test interface + facade + smoke test OS thật
 │   └── test_translator.py  # Test engine dịch
-├── fast_translate.vbs      # Script VBScript khởi động ngầm không hiện cmd
-├── run.bat                 # Script chạy nhanh từ Windows Explorer
-├── run_debug.bat           # Script chạy ở chế độ debug hiện console log
-└── requirements.txt        # Danh sách thư viện phụ thuộc
+├── scripts/
+│   ├── windows/            # setup.bat, run.bat, run_debug.bat, run_hidden.vbs, build.bat
+│   ├── macos/              # setup.sh, run.sh, run_debug.sh, build.sh
+│   └── release_notes.py    # Nội dung trang GitHub Release lấy từ CHANGELOG
+├── packaging/macos/        # entitlements.plist (ký Developer ID)
+├── FastTranslate.spec      # PyInstaller dùng chung: .exe (Windows) và .app (macOS)
+├── .github/workflows/      # ci.yml: test + build mỗi lần push; release.yml: phát hành khi gắn tag
+└── requirements.txt        # Danh sách thư viện phụ thuộc (environment marker theo OS)
 ```
 
 ---
@@ -110,13 +154,17 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A[Khởi động Windows] --> B[Windows Startup Folder / Run Key]
-    B --> C[Chạy fast_translate.vbs]
-    C --> D[Chạy pythonw.exe src/main.py ở chế độ ngầm]
+    A[Khởi động Windows] --> B[Registry HKCU Run: FastTranslate]
+    B --> C{Bản cài .exe?}
+    C -->|Có| D[Chạy FastTranslate.exe]
+    C -->|Chạy từ mã nguồn| D2[Chạy .venv pythonw.exe src/main.py]
+    D2 --> E
     D --> E[Khởi tạo HotkeyListener]
     D --> F[Khởi tạo TrayIcon ở góc Taskbar]
     D --> G[Ứng dụng ở trạng thái chờ Hotkey]
 ```
+
+Trên macOS: `launchd` đọc `~/Library/LaunchAgents/com.fasttranslate.app.plist` (`RunAtLoad`) khi đăng nhập → chạy `/Applications/FastTranslate.app/Contents/MacOS/FastTranslate` (bản cài) hoặc `.venv/bin/python src/main.py` (chạy từ mã nguồn) → app chạy dạng menu-bar (không có icon Dock). App mở thẳng từ `.dmg` (`/Volumes/...`) sẽ không đăng ký tự khởi động.
 
 ---
 

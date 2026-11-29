@@ -1,8 +1,40 @@
+"""
+Offline OCR (OS-independent facade): image loading, preprocessing, multi-pass selection and
+line unwrapping here; recognition itself is delegated to the platform OCRBackend
+(Windows Media OCR / Apple Vision).
+"""
 import io
-import re
-from typing import Optional, List
-from PIL import Image, ImageEnhance
-import winocr
+from typing import List, Optional
+
+from PIL import Image, ImageEnhance, ImageOps
+
+from src.platforms import get_ocr_backend
+from src.platforms.base import OCRBackend
+
+
+def preprocess_image(img: Image.Image) -> Image.Image:
+    """
+    Tiền xử lý ảnh giúp tăng độ chính xác của OCR:
+    1. Tự động phóng to nếu vùng chọn quá nhỏ (Upscale bằng LANCZOS).
+    2. Chuyển sang ảnh đa cấp xám (Grayscale).
+    3. Cân bằng độ tương phản tự động (Auto-contrast).
+    4. Tăng cường độ tương phản nhẹ tách chữ rõ ràng khỏi nền mờ / gradient.
+    """
+    w, h = img.size
+    if w < 400 or h < 120:
+        scale = max(1.5, min(2.5, 600.0 / max(w, 1)))
+        img = img.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
+
+    gray = img.convert("L")
+    try:
+        enhanced = ImageOps.autocontrast(gray)
+    except Exception:
+        enhanced = gray
+    try:
+        enhanced = ImageEnhance.Contrast(enhanced).enhance(1.2)
+    except Exception:
+        pass
+    return enhanced.convert("RGBA")
 
 
 def unwrap_lines(lines: List[str]) -> str:
@@ -20,7 +52,6 @@ def unwrap_lines(lines: List[str]) -> str:
         line = raw.strip()
         if not line:
             continue
-
         if cleaned_blocks and not cleaned_blocks[-1].endswith(punctuation_ends):
             # Previous line didn't end with sentence-ending punctuation -> join with space
             cleaned_blocks[-1] += " " + line
@@ -30,73 +61,60 @@ def unwrap_lines(lines: List[str]) -> str:
     return "\n".join(cleaned_blocks)
 
 
+def load_image(image_input) -> Image.Image:
+    if isinstance(image_input, str):
+        return Image.open(image_input)
+    if isinstance(image_input, bytes):
+        return Image.open(io.BytesIO(image_input))
+    if isinstance(image_input, Image.Image):
+        return image_input
+    raise ValueError(f"Unsupported image type: {type(image_input)}")
+
+
 class OCREngine:
-    def __init__(self, default_lang: str = "en"):
-        self.default_lang = default_lang
-        self.supported_langs = []
-        self._init_languages()
+    def __init__(self, backend: OCRBackend = None):
+        self.backend = backend or get_ocr_backend()
 
-    def _init_languages(self):
-        """Discover available language recognizers on this Windows machine"""
-        candidates = ["en-US", "en", "vi-VN", "vi", "zh-CN", "ja-JP", "ko-KR", "fr-FR", "de-DE"]
-        for tag in candidates:
-            try:
-                if winocr.OcrEngine.is_language_supported(winocr.Language(tag)):
-                    self.supported_langs.append(tag)
-            except Exception:
-                pass
+    @property
+    def supported_langs(self) -> List[str]:
+        try:
+            return self.backend.supported_langs
+        except Exception:
+            return []
 
-        if not self.supported_langs:
-            try:
-                engine = winocr.OcrEngine.try_create_from_user_profile_languages()
-                if engine and engine.recognizer_language:
-                    self.supported_langs.append(engine.recognizer_language.language_tag)
-            except Exception:
-                pass
+    def _recognize_single(self, img: Image.Image, lang: Optional[str]) -> str:
+        try:
+            return unwrap_lines(self.backend.recognize_lines(img, lang)).strip()
+        except Exception as e:
+            print(f"[OCR] Recognition pass failed: {e}")
+            return ""
 
     def recognize(self, image_input, lang: Optional[str] = None) -> str:
         """
-        Fast direct OCR recognition using Windows Media OCR WinRT operation.
+        Nhận diện văn bản đa tầng với tiền xử lý ảnh tự động:
+        1. Lượt 1: Ảnh gốc nguyên bản.
+        2. Lượt 2: Ảnh tiền xử lý (tăng tương phản, upscale, grayscale).
+        3. Lượt 3: Ảnh đảo màu (nền tối chữ sáng).
+        Chọn kết quả đầy đủ nhất.
         """
-        if isinstance(image_input, (str, bytes)):
-            if isinstance(image_input, str):
-                img = Image.open(image_input)
-            else:
-                img = Image.open(io.BytesIO(image_input))
-        elif isinstance(image_input, Image.Image):
-            img = image_input
-        else:
-            raise ValueError(f"Unsupported image type: {type(image_input)}")
-
-        if img.mode != "RGBA":
-            img = img.convert("RGBA")
-
-        # Determine target language
-        target_lang = lang or self.default_lang
-        if target_lang not in self.supported_langs and self.supported_langs:
-            target_lang = self.supported_langs[0]
-
-        try:
-            # Direct WinRT call without asyncio loop / reflection overhead
-            async_op = winocr.recognize_bytes(img.tobytes(), img.width, img.height, target_lang)
-            ocr_result = async_op.get()
-
-            # Extract lines and merge them into natural sentences
-            if hasattr(ocr_result, "lines") and ocr_result.lines:
-                raw_lines = [l.text for l in ocr_result.lines if l.text]
-                result_text = unwrap_lines(raw_lines)
-            else:
-                result_text = getattr(ocr_result, "text", "")
-
-            return result_text.strip()
-        except Exception as e:
-            print(f"[OCR] Fast recognize failed: {e}, attempting fallback...")
+        img = load_image(image_input)
+        passes = [
+            lambda: img if img.mode == "RGBA" else img.convert("RGBA"),
+            lambda: preprocess_image(img),
+            lambda: ImageOps.invert(img.convert("L")).convert("RGBA"),
+        ]
+        candidates: List[str] = []
+        for make_image in passes:
             try:
-                fallback_res = winocr.recognize_pil_sync(img, target_lang)
-                return fallback_res.get("text", "").strip()
-            except Exception as e2:
-                print(f"[OCR] Fallback failed: {e2}")
-                return ""
+                text = self._recognize_single(make_image(), lang)
+            except Exception as e:
+                print(f"[OCR] Pass error: {e}")
+                text = ""
+            if text:
+                candidates.append(text)
+        if not candidates:
+            return ""
+        return max(candidates, key=lambda s: len(s.strip()))
 
 
 # Singleton instance

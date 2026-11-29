@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Optional
 from functools import lru_cache
 from src.config import config
+from src.core import net
 
 
 @dataclass
@@ -36,7 +37,7 @@ class Translator:
                 "Accept": "*/*",
             }
         )
-        with urllib.request.urlopen(req, timeout=3.5) as response:
+        with net.urlopen(req, timeout=3.5) as response:
             content = response.read().decode("utf-8")
             data = json.loads(content)
             # Format can be: [["translated text", "detected_lang"]] or ["translated text"]
@@ -61,7 +62,7 @@ class Translator:
             url,
             headers={"User-Agent": "Mozilla/5.0"}
         )
-        with urllib.request.urlopen(req, timeout=6) as response:
+        with net.urlopen(req, timeout=6) as response:
             data = json.loads(response.read().decode("utf-8"))
             if "responseData" in data and "translatedText" in data["responseData"]:
                 return data["responseData"]["translatedText"], from_lang
@@ -74,11 +75,13 @@ class Translator:
         if not text:
             return "", src, True, None
 
+        last_err = ""
         # Try Google Dict Chrome endpoint first
         try:
             translated, detected = self._translate_google_dict_chrome(text, src, tgt)
             return translated, detected, True, None
         except Exception as e1:
+            last_err = str(e1)
             print(f"[Translator] Google primary failed: {e1}, attempting fallback...")
 
         # Fallback to MyMemory
@@ -87,7 +90,7 @@ class Translator:
             return translated, detected, True, None
         except Exception as e2:
             print(f"[Translator] Fallback failed: {e2}")
-            return "", src, False, f"Lỗi dịch thuật: Không thể kết nối máy chủ dịch ({e1})"
+            return "", src, False, f"Lỗi dịch thuật: Không thể kết nối máy chủ dịch ({last_err or e2})"
 
     def translate(self, text: str, src: Optional[str] = None, tgt: Optional[str] = None) -> TranslationResult:
         """

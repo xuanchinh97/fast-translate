@@ -1,102 +1,87 @@
-import ctypes
+"""
+Grab the currently highlighted text in any application (OS-independent).
+
+Multi-tier extraction through the platform InputBackend:
+1. Record the clipboard change counter and content (the clipboard is NOT wiped).
+2. Simulate the copy shortcut (Ctrl+C / Cmd+C) after the hotkey modifiers are released.
+3. Watch the change counter for newly copied text.
+4. If nothing changed within ~200 ms, try the backend's second-chance copy (WM_COPY on Windows).
+5. No change at all -> no selection -> return "" (popup opens with an empty, focused input).
+6. Restore the previous clipboard afterwards if configured.
+On platforms that cannot report a change counter, a change of clipboard text is used instead.
+"""
 import time
 import threading
-import pyperclip
+from typing import Optional
+
 from src.config import config
+from src.platforms import get_input_backend
 
-user32 = ctypes.windll.user32
-
-# Virtual Key Codes
-VK_MENU = 0x12       # ALT key
-VK_CONTROL = 0x11    # CTRL key
-VK_SHIFT = 0x10      # SHIFT key
-VK_C = 0x43          # C key
-
-KEYEVENTF_KEYUP = 0x0002
+POLL_INTERVAL = 0.015
+SHORTCUT_WAIT_SEC = 0.20
+FALLBACK_WAIT_SEC = 0.15
 
 
-def wait_for_modifiers_released(timeout_sec: float = 0.25):
-    """Wait until physical Alt and Shift keys are released by the user"""
-    end_time = time.time() + timeout_sec
-    while time.time() < end_time:
-        alt_pressed = bool(user32.GetAsyncKeyState(VK_MENU) & 0x8000)
-        shift_pressed = bool(user32.GetAsyncKeyState(VK_SHIFT) & 0x8000)
-        if not (alt_pressed or shift_pressed):
-            break
-        time.sleep(0.015)
+def get_clipboard_text() -> str:
+    return get_input_backend().get_clipboard_text()
 
 
-def release_modifiers():
-    """Ensure modifier keys are not stuck down before simulating Ctrl+C"""
-    user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
-    user32.keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0)
-    user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
+def set_clipboard_text(text: str) -> bool:
+    return get_input_backend().set_clipboard_text(text)
 
 
-def send_ctrl_c():
-    """Simulate Ctrl + C keystroke using Windows API keybd_event"""
-    wait_for_modifiers_released()
-    release_modifiers()
-    time.sleep(0.03)
-    # Press Ctrl
-    user32.keybd_event(VK_CONTROL, 0, 0, 0)
-    # Press C
-    user32.keybd_event(VK_C, 0, 0, 0)
-    time.sleep(0.02)
-    # Release C
-    user32.keybd_event(VK_C, 0, KEYEVENTF_KEYUP, 0)
-    # Release Ctrl
-    user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
-
-
-def restore_clipboard_delayed(previous_text: str, delay_sec: float = 0.8):
+def restore_clipboard_delayed(previous_text: str, delay_sec: float = 1.0, input_backend=None):
     """Restore previous clipboard content after a delay so caller app finishes copy"""
+    backend = input_backend or get_input_backend()
+
     def _worker():
         time.sleep(delay_sec)
         try:
-            pyperclip.copy(previous_text)
+            backend.set_clipboard_text(previous_text)
         except Exception:
             pass
 
-    t = threading.Thread(target=_worker, daemon=True)
-    t.start()
+    threading.Thread(target=_worker, daemon=True).start()
 
 
-def get_selected_text() -> str:
-    """
-    Simulates Ctrl+C to grab the currently highlighted text anywhere in Windows.
-    Preserves previous clipboard if configured.
-    """
+def _wait_for_change(backend, old_count: Optional[int], old_text: str, timeout_sec: float) -> bool:
+    t_end = time.time() + timeout_sec
+    while time.time() < t_end:
+        if old_count is not None:
+            if backend.clipboard_change_count() != old_count:
+                return True
+        elif backend.get_clipboard_text() != old_text:
+            return True
+        time.sleep(POLL_INTERVAL)
+    return False
+
+
+def get_selected_text(input_backend=None) -> str:
+    backend = input_backend or get_input_backend()
     restore = config.get("restore_clipboard", True)
-    old_clipboard = ""
+    old_count = backend.clipboard_change_count()
+    old_text = backend.get_clipboard_text()
+
+    # Tier 1: copy shortcut
     try:
-        old_clipboard = pyperclip.paste()
-    except Exception:
-        old_clipboard = ""
-
-    # Clear clipboard so we can detect new text arrival
-    try:
-        pyperclip.copy("")
-    except Exception:
-        pass
-
-    time.sleep(0.03)
-    send_ctrl_c()
-
-    # Poll for new clipboard content (up to 350ms)
-    copied_text = ""
-    for _ in range(18):
-        time.sleep(0.02)
+        backend.send_copy_shortcut()
+    except Exception as e:
         try:
-            text = pyperclip.paste()
-            if text and text.strip():
-                copied_text = text.strip()
-                break
+            from src.logger import log
+            log(f"[TextExtractor] Failed to simulate copy shortcut: {e}")
         except Exception:
             pass
+    changed = _wait_for_change(backend, old_count, old_text, SHORTCUT_WAIT_SEC)
 
-    # Restore previous clipboard if requested and we had previous text
-    if restore and old_clipboard:
-        restore_clipboard_delayed(old_clipboard)
+    # Tier 2: platform second-chance copy
+    if not changed and backend.send_fallback_copy():
+        changed = _wait_for_change(backend, old_count, old_text, FALLBACK_WAIT_SEC)
 
+    if not changed:
+        return ""
+
+    time.sleep(0.01)
+    copied_text = backend.get_clipboard_text().strip()
+    if restore and old_text and old_text != copied_text:
+        restore_clipboard_delayed(old_text, input_backend=backend)
     return copied_text

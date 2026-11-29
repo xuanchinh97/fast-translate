@@ -13,7 +13,8 @@ DEFAULT_CONFIG = {
     "font_size": 13,
     "window_width": 380,
     "window_height": 260,
-    "autostart_with_windows": True
+    "autostart": True,
+    "check_updates": True
 }
 
 CONFIG_DIR = Path.home() / ".fast_translate"
@@ -30,7 +31,11 @@ class Config:
             if CONFIG_FILE.exists():
                 with open(CONFIG_FILE, "r", encoding="utf-8") as f:
                     saved = json.load(f)
-                    self.data.update(saved)
+                # Migrate legacy Windows-only key (<= 1.2.0)
+                if "autostart_with_windows" in saved:
+                    legacy = saved.pop("autostart_with_windows")
+                    saved.setdefault("autostart", legacy)
+                self.data.update(saved)
         except Exception as e:
             print(f"[Config] Error loading config: {e}")
 
