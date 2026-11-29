@@ -1,0 +1,3 @@
+# Formatting-only commits (git blame --ignore-revs-file / GitHub blame ignore these)
+# style: apply ruff format
+9ce981ae604b1bbb799778fe000d9d586a4fc2d9

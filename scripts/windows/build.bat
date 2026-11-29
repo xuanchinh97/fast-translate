@@ -8,13 +8,13 @@ echo ========================================================
 echo.
 
 if not exist ".venv\Scripts\pyinstaller.exe" (
-    echo [ERROR] PyInstaller chua duoc cai dat trong .venv.
-    echo Dang cai dat pyinstaller...
-    ".venv\Scripts\pip.exe" install pyinstaller
+    echo PyInstaller chua co trong .venv, dang cai dat...
+    ".venv\Scripts\python.exe" -m pip install -e ".[build]"
+    if %ERRORLEVEL% NEQ 0 exit /b %ERRORLEVEL%
 )
 
 echo [1/2] Dang build file FastTranslate.exe bang PyInstaller...
-".venv\Scripts\pyinstaller.exe" FastTranslate.spec --clean --noconfirm
+".venv\Scripts\pyinstaller.exe" packaging\fast_translate.spec --clean --noconfirm
 
 if %ERRORLEVEL% NEQ 0 (
     echo.

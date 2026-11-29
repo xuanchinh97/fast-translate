@@ -18,13 +18,13 @@ Trên GitHub, đặt **Default branch** là `develop` (Settings › General) đ�
 - `Y` (minor): thêm tính năng.
 - `Z` (patch): chỉ sửa lỗi.
 
-Số phiên bản chỉ khai báo ở **`src/__init__.py`** (`__version__`). Bản `.app` (Info.plist), trang Release và tính năng kiểm tra cập nhật đều đọc từ đây.
+Số phiên bản chỉ khai báo ở **`src/fast_translate/__init__.py`** (`__version__`). Bản `.app` (Info.plist), trang Release và tính năng kiểm tra cập nhật đều đọc từ đây.
 
 ## Các bước phát hành
 
 1. **Trên `develop`**, trong một Pull Request:
-   - tăng `__version__` trong `src/__init__.py`;
-   - thêm mục `## [X.Y.Z] - YYYY-MM-DD` ở đầu `CHANGELOG.md`. Nội dung mục này sẽ thành phần mô tả của trang Release.
+   - tăng `__version__` trong `src/fast_translate/__init__.py`;
+   - đổi mục `## [Unreleased]` ở đầu `CHANGELOG.md` thành `## [X.Y.Z] - YYYY-MM-DD` (và mở một mục `[Unreleased]` trống mới). Nội dung mục này sẽ thành phần mô tả của trang Release.
 2. Chờ CI xanh trên cả Windows, macOS, Ubuntu (gồm cả job build `.exe` và `.dmg`). Nên tải artifact của lần chạy đó về cài thử trên máy thật.
 3. **Merge `develop` vào `main`** (Pull Request `develop → main`).
 4. **Gắn tag và push** trên `main`:

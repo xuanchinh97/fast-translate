@@ -24,15 +24,15 @@ if [ ! -x "$PYTHON" ]; then
   exit 1
 fi
 
-VERSION="$("$PYTHON" -c 'from src import __version__; print(__version__)')"
+echo "==> [1/5] Cài FastTranslate + PyInstaller vào môi trường build"
+"$PYTHON" -m pip install -q -e ".[build]"
+VERSION="$("$PYTHON" -c 'from fast_translate import __version__; print(__version__)')"
 echo "==> FastTranslate ${VERSION} ($(uname -m)), Python: $("$PYTHON" -c 'import sys; print(sys.version.split()[0])')"
 
-echo "==> [1/5] Cài PyInstaller"
-"$PYTHON" -m pip install -q --upgrade "pyinstaller>=6.0.0"
 
 echo "==> [2/5] Build ${APP_PATH}"
 rm -rf "build/${APP_NAME}" "$APP_PATH" "dist/${APP_NAME}"
-"$PYTHON" -m PyInstaller FastTranslate.spec --clean --noconfirm
+"$PYTHON" -m PyInstaller packaging/fast_translate.spec --clean --noconfirm
 
 echo "==> [3/5] Ký ứng dụng"
 if [ -n "${CODESIGN_IDENTITY:-}" ]; then

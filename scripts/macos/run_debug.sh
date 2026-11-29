@@ -6,4 +6,4 @@ echo "  FastTranslate - Che do Debug (macOS)"
 echo "  Nhan ⌥D  (Option+D)       : Dich van ban boi den"
 echo "  Nhan ⌥⇧D (Option+Shift+D) : Chup man hinh dich OCR"
 echo "==================================================="
-exec ./.venv/bin/python src/main.py
+exec ./.venv/bin/python -m fast_translate

@@ -1,0 +1,71 @@
+name: Bug report / Báo lỗi
+description: Something does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! You can write in English or Vietnamese.
+        Security issues: please use private reporting (see SECURITY.md), not this form.
+  - type: input
+    id: version
+    attributes:
+      label: FastTranslate version
+      description: Shown at the top of the tray / menu-bar menu (e.g. 1.7.0)
+      placeholder: "1.7.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os_version
+    attributes:
+      label: OS version
+      placeholder: "Windows 11 23H2 / macOS 15.1"
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options:
+        - Installer from GitHub Releases (.exe / .dmg)
+        - From source (python -m fast_translate)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature
+      multiple: true
+      options:
+        - Translate selected text (Alt+D / ⌥D)
+        - Screen OCR (Alt+Shift+D / ⌥⇧D)
+        - Read aloud (TTS)
+        - Settings / hotkeys
+        - Start at login
+        - Update check
+        - Other
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Steps to reproduce, what you expected, what you got. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Relevant lines of `~/.fast_translate/app.log` (Windows: `C:\Users\<you>\.fast_translate\app.log`).
+        Remove any private text you translated.
+      render: text

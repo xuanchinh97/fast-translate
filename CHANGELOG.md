@@ -5,6 +5,25 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 
 ---
 
+## [Unreleased]
+
+### Added
+- Giấy phép **MIT** (`LICENSE`) và `THIRD_PARTY_NOTICES.md` (PySide6/Qt LGPL-3.0, certifi MPL-2.0...).
+- Tài liệu cho cộng đồng: `README.md` tiếng Anh + `README.vi.md`, `CONTRIBUTING.md`, `SECURITY.md` (kèm danh sách dữ liệu gửi qua mạng), `CODE_OF_CONDUCT.md`; mẫu issue/PR; Dependabot.
+- Menu khay hiện số phiên bản.
+- Lệnh `fast-translate` / `python -m fast_translate` sau khi `pip install -e .`.
+
+### Changed
+- Cấu trúc package chuẩn Python: `src/fast_translate/` (trước đây package tên `src`), `pyproject.toml` thay `requirements.txt`, bỏ mọi chỗ chèn `sys.path`.
+- Spec PyInstaller chuyển vào `packaging/fast_translate.spec`; icon nằm trong package (`fast_translate/assets`).
+- Log luôn ở `~/.fast_translate/app.log` (cả khi chạy từ mã nguồn); đặt `FASTTRANSLATE_LOG_FILE` để đổi.
+- Import không còn tác dụng phụ (cấu hình, OCR, TTS được khởi tạo ở lần dùng đầu).
+- Test chia `tests/unit` / `tests/integration`, chạy bằng pytest; CI chạy thêm `ruff`.
+- `docs/DEVELOPMENT_GUIDE.md` gộp vào `CONTRIBUTING.md`.
+
+### Removed
+- Dependency không dùng: `pynput`, `deep-translator` (và `bs4` trong spec).
+
 ## [1.7.0] - 2026-11-28
 
 ### Added
