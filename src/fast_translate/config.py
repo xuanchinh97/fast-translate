@@ -14,6 +14,12 @@ DEFAULT_CONFIG = {
     "window_height": 260,
     "autostart": True,
     "check_updates": True,
+    # Translation services (fast_translate.core.translation): tried in this order
+    "translation_provider": "google_web",
+    "translation_fallbacks": ["mymemory"],
+    "deepl_api_key": "",
+    "libretranslate_url": "",
+    "libretranslate_api_key": "",
 }
 
 CONFIG_DIR = Path.home() / ".fast_translate"

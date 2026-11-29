@@ -61,16 +61,39 @@ Step-by-step guide: **[docs/INSTALL.md](docs/INSTALL.md)** · Problems: **[docs/
 
 FastTranslate tells you when a new version is available (you can turn this off in Settings).
 
+## Translation services
+
+FastTranslate tries one service and falls back to the next if it fails. Set them in `~/.fast_translate/config.json`:
+
+| `translation_provider` / `translation_fallbacks` | Needs | Notes |
+| :--- | :--- | :--- |
+| `google_web` *(default)* | nothing | Fast and free, but an unofficial endpoint |
+| `mymemory` *(default fallback)* | nothing | Free public API, about 5,000 characters/day |
+| `deepl` | `deepl_api_key` | Official API; the free plan includes 500,000 characters/month |
+| `libretranslate` | `libretranslate_url` (+ `libretranslate_api_key`) | Open source, can be self-hosted for full privacy |
+
+```json
+{
+  "translation_provider": "deepl",
+  "translation_fallbacks": ["google_web", "mymemory"],
+  "deepl_api_key": "your-key:fx"
+}
+```
+
+Restart FastTranslate after editing the file. A provider that is not set up (no key / URL) is skipped.
+API keys are stored in plain text in that file.
+
 ## Privacy
 
-There is no account and no telemetry. Text you translate is sent to Google Translate's public web endpoint
-(MyMemory as a fallback); online speech uses Google Translate too. OCR and offline speech run on your computer.
+There is no account and no telemetry. Text you translate is sent to the translation services above
+(by default Google Translate's public web endpoint, with MyMemory as a fallback); online speech uses Google Translate. OCR and offline speech run on your computer.
 The update check only asks GitHub for the latest release. Full list: [SECURITY.md](SECURITY.md#what-fasttranslate-sends-over-the-network).
 
 ## Known limitations
 
-- Translation uses **unofficial** Google Translate web endpoints. They are free but may change or be rate-limited;
-  MyMemory is used as a fallback. A pluggable provider system is planned.
+- The default translation service is an **unofficial** Google Translate web endpoint: free, but it may change or be
+  rate-limited. MyMemory is the fallback; DeepL or a self-hosted LibreTranslate can be used instead (see above).
+  Choosing the service in the Settings window is planned.
 - macOS builds are for **Apple Silicon** only for now.
 - Installers are **unsigned** (see Download).
 

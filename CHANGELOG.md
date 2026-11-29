@@ -11,6 +11,7 @@ Mọi thay đổi đáng chú ý của dự án FastTranslate sẽ được ghi 
 - Giấy phép **MIT** (`LICENSE`) và `THIRD_PARTY_NOTICES.md` (PySide6/Qt LGPL-3.0, certifi MPL-2.0...).
 - Tài liệu cho cộng đồng: `README.md` tiếng Anh + `README.vi.md`, `CONTRIBUTING.md`, `SECURITY.md` (kèm danh sách dữ liệu gửi qua mạng), `CODE_OF_CONDUCT.md`; mẫu issue/PR; Dependabot.
 - Menu khay hiện số phiên bản.
+- **Chọn dịch vụ dịch** (`fast_translate/core/translation/`): Google (web), MyMemory, **DeepL** (API chính thức, cần key) và **LibreTranslate** (mã nguồn mở, tự host được). Cấu hình qua `translation_provider`, `translation_fallbacks`, `deepl_api_key`, `libretranslate_url`, `libretranslate_api_key`; dịch vụ lỗi thì tự chuyển sang dịch vụ tiếp theo, dịch vụ chưa cấu hình được bỏ qua. Bản dịch cho biết dịch vụ nào đã dịch (`TranslationResult.provider`).
 - Lệnh `fast-translate` / `python -m fast_translate` sau khi `pip install -e .`.
 
 ### Changed

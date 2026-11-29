@@ -19,7 +19,7 @@ FastTranslate has no account and no telemetry. It only contacts:
 
 | When | Host | Data sent |
 | :--- | :--- | :--- |
-| You translate text (hotkey, OCR, or typing in the popup) | `clients5.google.com`, fallback `api.mymemory.translated.net` | the text being translated, source and target language |
+| You translate text (hotkey, OCR, or typing in the popup) | the configured services, by default `clients5.google.com` then `api.mymemory.translated.net`; optionally `api-free.deepl.com` / `api.deepl.com` (DeepL) or your LibreTranslate server | the text being translated, source and target language, and the API key of that service if you set one |
 | You press "Read aloud" without an offline voice | `translate.google.com` | the text being read |
 | Update check (at start-up and from the tray menu; can be turned off in Settings) | `api.github.com` | nothing but a standard HTTP request |
 

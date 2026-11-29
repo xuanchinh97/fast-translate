@@ -61,16 +61,39 @@ Hướng dẫn từng bước: **[docs/INSTALL.md](docs/INSTALL.md)** · Gặp l
 
 FastTranslate sẽ báo khi có phiên bản mới (có thể tắt trong Cài đặt).
 
+## Dịch vụ dịch
+
+FastTranslate thử một dịch vụ, nếu lỗi thì chuyển sang dịch vụ tiếp theo. Cấu hình trong `~/.fast_translate/config.json`:
+
+| `translation_provider` / `translation_fallbacks` | Cần | Ghi chú |
+| :--- | :--- | :--- |
+| `google_web` *(mặc định)* | không cần gì | Nhanh, miễn phí, nhưng là địa chỉ không chính thức |
+| `mymemory` *(dự phòng mặc định)* | không cần gì | API công khai miễn phí, khoảng 5.000 ký tự/ngày |
+| `deepl` | `deepl_api_key` | API chính thức; gói miễn phí 500.000 ký tự/tháng |
+| `libretranslate` | `libretranslate_url` (+ `libretranslate_api_key`) | Mã nguồn mở, tự host được để giữ riêng tư hoàn toàn |
+
+```json
+{
+  "translation_provider": "deepl",
+  "translation_fallbacks": ["google_web", "mymemory"],
+  "deepl_api_key": "key-cua-ban:fx"
+}
+```
+
+Khởi động lại FastTranslate sau khi sửa file. Dịch vụ chưa cấu hình (thiếu key / URL) sẽ được bỏ qua.
+API key được lưu dạng văn bản thường trong file này.
+
 ## Quyền riêng tư
 
-Không tài khoản, không thu thập dữ liệu sử dụng. Chữ bạn dịch được gửi tới địa chỉ web công khai của Google Translate
-(MyMemory làm dự phòng); đọc to online cũng dùng Google Translate. OCR và đọc to offline chạy ngay trên máy bạn.
+Không tài khoản, không thu thập dữ liệu sử dụng. Chữ bạn dịch được gửi tới các dịch vụ dịch ở trên
+(mặc định là địa chỉ web công khai của Google Translate, MyMemory làm dự phòng); đọc to online dùng Google Translate. OCR và đọc to offline chạy ngay trên máy bạn.
 Kiểm tra cập nhật chỉ hỏi GitHub phiên bản mới nhất. Danh sách đầy đủ: [SECURITY.md](SECURITY.md#what-fasttranslate-sends-over-the-network).
 
 ## Hạn chế hiện tại
 
-- Dịch dùng địa chỉ web **không chính thức** của Google Translate: miễn phí nhưng có thể thay đổi hoặc bị giới hạn;
-  MyMemory được dùng làm dự phòng. Dự kiến sẽ cho phép chọn/thay nhà cung cấp dịch.
+- Dịch vụ mặc định là địa chỉ web **không chính thức** của Google Translate: miễn phí nhưng có thể thay đổi hoặc bị giới hạn.
+  MyMemory làm dự phòng; có thể dùng DeepL hoặc LibreTranslate tự host thay thế (xem trên).
+  Dự kiến sẽ cho chọn dịch vụ ngay trong cửa sổ Cài đặt.
 - Bản macOS hiện chỉ dành cho **Apple Silicon**.
 - Bản cài **chưa ký số** (xem mục Tải về).
 

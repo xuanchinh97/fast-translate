@@ -61,7 +61,8 @@ fast-translate/
 │   │   ├── hotkey_listener.py  # chuyển thread + debounce + Qt signals
 │   │   ├── text_extractor.py   # chữ bôi đen: phím copy → copy dự phòng → theo dõi bộ đếm clipboard
 │   │   ├── ocr_engine.py       # tiền xử lý ảnh nhiều lượt + gộp dòng
-│   │   ├── translator.py       # Google Translate (web) → MyMemory dự phòng
+│   │   ├── translator.py       # chạy chuỗi dịch vụ dịch + cache
+│   │   ├── translation/        # dịch vụ dịch: google_web, mymemory, deepl, libretranslate (interface base.py)
 │   │   ├── tts_engine.py       # đọc to: chia đoạn, cache mp3, phát qua AudioBackend
 │   │   ├── update_checker.py   # kiểm tra GitHub Releases
 │   │   ├── net.py              # HTTPS dùng chung (CA của certifi)
