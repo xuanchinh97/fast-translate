@@ -1,11 +1,19 @@
-import json
-import urllib.parse
-import urllib.request
+"""
+Translate text with the configured provider chain (see fast_translate.core.translation).
+
+Results are cached per (provider chain, text, languages) so re-opening the popup on the
+same selection is instant.
+"""
+
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
-from functools import lru_cache
 
 from fast_translate.config import config
-from fast_translate.core import net
+from fast_translate.core.translation import ProviderError, provider_chain
+from fast_translate.logger import log
+
+CACHE_SIZE = 1024
 
 
 @dataclass
@@ -16,92 +24,71 @@ class TranslationResult:
     target_lang: str
     success: bool
     error_message: str | None = None
+    provider: str = ""
 
 
 class Translator:
-    def _translate_google_dict_chrome(self, text: str, src: str, tgt: str) -> tuple[str, str]:
-        """
-        Ultra-fast Google Translate endpoint used by Chrome dictionary extension.
-        Returns (translated_text, detected_src_lang).
-        """
-        encoded_text = urllib.parse.quote(text)
-        url = f"https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl={src}&tl={tgt}&q={encoded_text}"
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                "Accept": "*/*",
-            },
-        )
-        with net.urlopen(req, timeout=3.5) as response:
-            content = response.read().decode("utf-8")
-            data = json.loads(content)
-            # Format can be: [["translated text", "detected_lang"]] or ["translated text"]
-            if isinstance(data, list) and len(data) > 0:
-                first = data[0]
-                if isinstance(first, str):
-                    return first, src
-                elif isinstance(first, list) and len(first) >= 1:
-                    translated = first[0]
-                    detected_lang = first[1] if len(first) > 1 else src
-                    return translated, detected_lang
-            elif isinstance(data, str):
-                return data, src
-            raise ValueError(f"Unexpected response format: {content[:100]}")
+    def __init__(self, cache_size: int = CACHE_SIZE):
+        self._cache: OrderedDict[tuple, TranslationResult] = OrderedDict()
+        self._cache_size = cache_size
+        self._lock = threading.Lock()  # translations run on QThreadPool workers
 
-    def _translate_mymemory(self, text: str, src: str, tgt: str) -> tuple[str, str]:
-        """Fallback translation via MyMemory API"""
-        from_lang = "en" if src == "auto" else src
-        encoded_text = urllib.parse.quote(text)
-        url = f"https://api.mymemory.translated.net/get?q={encoded_text}&langpair={from_lang}|{tgt}"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with net.urlopen(req, timeout=6) as response:
-            data = json.loads(response.read().decode("utf-8"))
-            if "responseData" in data and "translatedText" in data["responseData"]:
-                return data["responseData"]["translatedText"], from_lang
-            raise ValueError("MyMemory returned invalid data")
-
-    @lru_cache(maxsize=1024)  # noqa: B019 - one long-lived Translator per process
-    def translate_cached(self, text: str, src: str, tgt: str) -> tuple[str, str, bool, str | None]:
-        """Internal cached translation worker"""
-        text = text.strip()
-        if not text:
-            return "", src, True, None
-
-        last_err = ""
-        # Try Google Dict Chrome endpoint first
-        try:
-            translated, detected = self._translate_google_dict_chrome(text, src, tgt)
-            return translated, detected, True, None
-        except Exception as e1:
-            last_err = str(e1)
-            print(f"[Translator] Google primary failed: {e1}, attempting fallback...")
-
-        # Fallback to MyMemory
-        try:
-            translated, detected = self._translate_mymemory(text, src, tgt)
-            return translated, detected, True, None
-        except Exception as e2:
-            print(f"[Translator] Fallback failed: {e2}")
-            return "", src, False, f"Lỗi dịch thuật: Không thể kết nối máy chủ dịch ({last_err or e2})"
+    def clear_cache(self):
+        with self._lock:
+            self._cache.clear()
 
     def translate(self, text: str, src: str | None = None, tgt: str | None = None) -> TranslationResult:
-        """
-        Public method to translate text.
-        """
         src = src or config.get("source_lang", "auto")
         tgt = tgt or config.get("target_lang", "vi")
+        text_stripped = (text or "").strip()
+        if not text_stripped:
+            return TranslationResult(text, "", src.upper(), tgt.upper(), True)
 
-        translated, detected, success, err = self.translate_cached(text, src, tgt)
+        chain = provider_chain()
+        key = (tuple(p.id for p in chain), text_stripped, src, tgt)
+        with self._lock:
+            cached = self._cache.get(key)
+            if cached is not None:
+                self._cache.move_to_end(key)
+                return cached
+
+        errors = []
+        for provider in chain:
+            try:
+                translated, detected = provider.translate(text_stripped, src, tgt)
+            except ProviderError as e:
+                errors.append(f"{provider.name}: {e}")
+                log(f"[Translator] {provider.name} failed: {e}")
+                continue
+            except Exception as e:  # a provider bug must not break the fallback chain
+                errors.append(f"{provider.name}: {e}")
+                log(f"[Translator] {provider.name} crashed: {e!r}")
+                continue
+            result = TranslationResult(
+                original=text,
+                translated=translated,
+                source_lang=(detected or src).upper(),
+                target_lang=tgt.upper(),
+                success=True,
+                provider=provider.id,
+            )
+            with self._lock:
+                self._cache[key] = result
+                self._cache.move_to_end(key)
+                while len(self._cache) > self._cache_size:
+                    self._cache.popitem(last=False)
+            return result
+
+        detail = errors[0] if errors else "no provider"
         return TranslationResult(
             original=text,
-            translated=translated if success else "",
-            source_lang=detected.upper() if detected else src.upper(),
+            translated="",
+            source_lang=src.upper(),
             target_lang=tgt.upper(),
-            success=success,
-            error_message=err,
+            success=False,
+            error_message=f"Lỗi dịch thuật: Không thể kết nối máy chủ dịch ({detail})",
         )
 
 
-# Singleton instance
+# Shared instance (cheap: nothing happens until the first translation)
 translator = Translator()
